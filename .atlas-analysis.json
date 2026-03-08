@@ -1,0 +1,132 @@
+{
+  "projectType": "sdk-library",
+  "projectName": "ValenVRC Common",
+  "projectDescription": "A collection of useful UdonSharp scripts and utilities for VRChat world development in Unity",
+  "theme": "palm",
+  "primaryColor": "#e86c19",
+  "lightColor": "#3f2414",
+  "darkColor": "#f5deac",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Animation Components",
+            "pages": [
+              "components/animation/animator-toggle",
+              "components/animation/animator-activator",
+              "components/animation/synced-animator-toggle",
+              "components/animation/distance-animator-trigger",
+              "components/animation/trigger-animator-toggle"
+            ]
+          },
+          {
+            "group": "UI Components",
+            "pages": [
+              "components/ui/button-cooldown",
+              "components/ui/night-mode-slider",
+              "components/ui/panel-activator"
+            ]
+          },
+          {
+            "group": "Utility Components",
+            "pages": [
+              "components/utility/invoke",
+              "components/utility/trigger-invoke",
+              "components/utility/gesture-invoke",
+              "components/utility/collider-activator",
+              "components/utility/fall-recover",
+              "components/utility/open-group-button"
+            ]
+          },
+          {
+            "group": "Pickup Components",
+            "pages": [
+              "components/pickups/pickup-invoke",
+              "components/pickups/local-object-respawn",
+              "components/pickups/pickup-reset-zone",
+              "components/pickups/respawn-pickups"
+            ]
+          },
+          {
+            "group": "Toggle Components",
+            "pages": [
+              "components/toggles/trigger-toggle"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Static Utilities",
+            "pages": [
+              "api/array-helper",
+              "api/utility"
+            ]
+          },
+          {
+            "group": "Enums",
+            "pages": [
+              "api/gesture-enums"
+            ]
+          },
+          {
+            "group": "Editor Tools",
+            "pages": [
+              "api/editor/object-pool-utility",
+              "api/editor/editor-utilities"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Animation control components for VRChat worlds",
+    "UI interaction utilities with cooldowns and toggles",
+    "Pickup management and respawn systems",
+    "Event invocation and triggering systems",
+    "Static helper utilities for arrays and common tasks",
+    "Editor tools for VRChat world development"
+  ],
+  "publicApiSurface": [
+    "AnimatorToggle",
+    "AnimatorActivator",
+    "SyncedAnimatorToggle",
+    "DistanceAnimatorTrigger",
+    "TriggerAnimatorToggle",
+    "ButtonCooldown",
+    "NightModeSlider",
+    "PanelActivator",
+    "Invoke",
+    "TriggerInvoke",
+    "GestureInvoke",
+    "ColliderActivator",
+    "FallRecover",
+    "OpenGroupButton",
+    "PickupInvoke",
+    "LocalObjectRespawn",
+    "PickUpResetZone",
+    "RespawnPickups",
+    "TriggerToggle",
+    "ArrayHelper.AddToList<T>()",
+    "ArrayHelper.Contains<T>()",
+    "ArrayHelper.RemoveFromList<T>()",
+    "ArrayHelper.SanitizeStringArray()",
+    "Utility.GetColorHex()",
+    "GestureEnums",
+    "ObjectPoolUtility",
+    "EditorUtilities"
+  ]
+}
