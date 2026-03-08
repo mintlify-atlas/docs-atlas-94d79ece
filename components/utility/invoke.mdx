@@ -1,0 +1,92 @@
+---
+title: Invoke
+description: Triggers custom events on target UdonBehaviours when interacted with
+---
+
+## Overview
+
+The **Invoke** component is a simple utility that allows you to trigger custom events on one or more UdonBehaviour targets when a player interacts with the GameObject. This component acts as a bridge to execute methods on other Udon scripts without writing custom code.
+
+<Info>
+This component requires the GameObject to be interactable. Make sure the GameObject has an appropriate collider configured.
+</Info>
+
+## Parameters
+
+<ParamField path="methodNames" type="string[]" default="new string[1]">
+  Array of method names to invoke on the corresponding targets. Each element corresponds to a target at the same index.
+</ParamField>
+
+<ParamField path="targets" type="UdonBehaviour[]" default="new UdonBehaviour[1]">
+  Array of UdonBehaviour components to invoke methods on. Each target will have its corresponding method from `methodNames` called.
+</ParamField>
+
+## Usage
+
+<Steps>
+  <Step title="Add the Component">
+    Add the **Invoke** component to any GameObject you want to make interactable.
+  </Step>
+  
+  <Step title="Configure Targets">
+    Set the size of the `targets` array to match the number of UdonBehaviours you want to trigger.
+  </Step>
+  
+  <Step title="Assign Method Names">
+    For each target, specify the exact method name you want to invoke in the `methodNames` array. Make sure the method names match public methods on the target UdonBehaviours.
+  </Step>
+  
+  <Step title="Test Interaction">
+    When a player interacts with the GameObject, all configured methods will be called on their respective targets.
+  </Step>
+</Steps>
+
+## Methods
+
+### Interact()
+
+```csharp
+public override void Interact()
+```
+
+Automatically called by VRChat when a player interacts with the GameObject. Iterates through all targets and invokes the corresponding method name via `SendCustomEvent`.
+
+<Note>
+Null targets and empty method names are safely ignored, so you don't need to fill all array slots.
+</Note>
+
+## Code Example
+
+```csharp
+using UdonSharp;
+using UnityEngine;
+using VRC.Udon;
+
+namespace valenvrc.Common{
+    [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
+    public class Invoke : UdonSharpBehaviour
+    {
+        [SerializeField] string[] methodNames = new string[1];
+        [SerializeField] UdonBehaviour[] targets = new UdonBehaviour[1];
+
+        public override void Interact(){
+            for (int i = 0; i < targets.Length; i++){
+                if (targets[i] != null && !string.IsNullOrEmpty(methodNames[i])){
+                    targets[i].SendCustomEvent(methodNames[i]);
+                }
+            }
+        }
+    }
+}
+```
+
+## Common Use Cases
+
+- Creating interactive buttons that trigger multiple systems
+- Activating/deactivating GameObjects through other scripts
+- Triggering animations or sound effects
+- Coordinating multiple Udon scripts from a single interaction point
+
+<Tip>
+You can add multiple entries to trigger a sequence of events across different UdonBehaviours with a single interaction.
+</Tip>

@@ -1,0 +1,100 @@
+---
+title: Introduction
+description: A powerful Unity package providing UdonSharp components and utilities for VRChat world creators
+---
+
+# Introduction to ValenVRC Common
+
+ValenVRC Common is a comprehensive Unity package that provides a collection of production-ready UdonSharp components and utility scripts for VRChat world creation. Designed as a foundational library, it offers essential building blocks that streamline world development and serve as dependencies for other ValenVRC assets.
+
+## What is ValenVRC Common?
+
+ValenVRC Common (package name: `com.valenvrc.common`) is a carefully curated library of UdonSharp scripts that solve common challenges in VRChat world development. Whether you're building interactive experiences, managing animations, handling UI interactions, or creating custom pickup behaviors, ValenVRC Common provides the tools you need.
+
+## Key Benefits
+
+<CardGroup cols={2}>
+  <Card title="Ready to Use" icon="bolt">
+    Drop-in components that work out of the box with minimal configuration required
+  </Card>
+  
+  <Card title="Production Tested" icon="shield-check">
+    Battle-tested components used across multiple VRChat worlds and assets
+  </Card>
+  
+  <Card title="Well Documented" icon="book">
+    Each component includes inline documentation and error handling with helpful messages
+  </Card>
+  
+  <Card title="Modular Design" icon="puzzle-piece">
+    Use only what you need - components are independent and focused on specific tasks
+  </Card>
+</CardGroup>
+
+## Feature Overview
+
+### Animation Control
+- **AnimatorToggle** - Toggle animator boolean parameters with interaction
+- **SyncedAnimatorToggle** - Network-synced animator toggles for multiplayer experiences
+- **TriggerAnimatorToggle** - Toggle animations when players enter trigger zones
+- **AnimatorActivator** - Activate animator parameters based on conditions
+- **DistanceAnimatorTrigger** - Trigger animations based on player distance
+
+### Utility Components
+- **Invoke** - Execute custom events on UdonBehaviours through interaction
+- **TriggerInvoke** - Trigger custom events when players enter colliders
+- **GestureInvoke** - Execute actions based on VR controller gestures or keyboard input
+- **FallRecover** - Recover players who fall off the world
+- **ColliderActivator** - Manage collider activation states
+- **OpenGroupButton** - Control Unity UI layout groups
+
+### UI Components
+- **PanelActivator** - Manage interactability of UI elements in panels
+- **ButtonCooldown** - Add cooldown periods to buttons to prevent spam
+- **NightModeSlider** - Create day/night mode toggles for your UI
+
+### Pickup Utilities
+- **LocalObjectRespawn** - Respawn objects to their original position
+- **RespawnPickups** - Manage respawning behavior for VRC pickups
+- **PickupInvoke** - Trigger events when pickups are used
+- **PickUpResetZone** - Define zones that reset pickup positions
+
+### Helper Classes
+- **ArrayHelper** - Static utility methods for array operations
+- **Utility** - Common utility functions for world development
+
+## Use Cases
+
+ValenVRC Common is perfect for:
+
+- **Interactive Worlds** - Build worlds with toggleable elements, interactive buttons, and gesture controls
+- **Social Spaces** - Create UI-heavy experiences with robust panel management and button systems
+- **Game Worlds** - Implement pickup systems, respawn mechanics, and player recovery
+- **Educational Content** - Use the components as learning examples for UdonSharp development
+- **Rapid Prototyping** - Quickly test ideas with ready-made components
+
+## Next Steps
+
+Ready to get started? Follow our installation guide to add ValenVRC Common to your project, or jump straight into the quickstart tutorial to see it in action.
+
+<CardGroup cols={2}>
+  <Card 
+    title="Installation" 
+    icon="download" 
+    href="/installation"
+  >
+    Learn how to install ValenVRC Common via VCC or Unity Package Manager
+  </Card>
+  
+  <Card 
+    title="Quickstart Tutorial" 
+    icon="rocket" 
+    href="/quickstart"
+  >
+    Build your first interactive element in under 5 minutes
+  </Card>
+</CardGroup>
+
+<Note>
+  All components in ValenVRC Common are built with UdonSharp and require the VRChat SDK for Worlds to function.
+</Note>

@@ -1,0 +1,90 @@
+---
+title: PickupInvoke
+description: Invokes a custom Udon event when the pickup use button is pressed
+---
+
+## Overview
+
+The `PickupInvoke` component allows you to trigger custom Udon events when a player presses the use button while holding a VRChat pickup object. This is useful for creating interactive pickups like tools, weapons, or any object that should perform an action when used.
+
+<Note>
+This component must be attached to a GameObject that has a VRC Pickup component.
+</Note>
+
+## Parameters
+
+<ResponseField name="methodName" type="string" required>
+  The name of the custom event method to invoke on the target UdonBehaviour when the pickup use button is pressed.
+</ResponseField>
+
+<ResponseField name="target" type="UdonBehaviour" required>
+  The UdonBehaviour component that contains the method to be invoked.
+</ResponseField>
+
+## Usage
+
+<Steps>
+  <Step title="Add VRC Pickup Component">
+    Ensure your GameObject has a `VRC Pickup` component attached.
+  </Step>
+  
+  <Step title="Add PickupInvoke Component">
+    Add the `PickupInvoke` component to the same GameObject.
+  </Step>
+  
+  <Step title="Configure Target">
+    Assign the UdonBehaviour that contains your custom event to the `Target` field.
+  </Step>
+  
+  <Step title="Set Method Name">
+    Enter the exact name of the custom event method you want to invoke in the `Method Name` field (e.g., "_OnToolUsed").
+  </Step>
+</Steps>
+
+## Example Scenario
+
+Imagine you have a flashlight pickup. When the player presses the use button, you want to toggle the light on/off:
+
+1. Create a custom UdonBehaviour script with a `_ToggleLight` method
+2. Attach PickupInvoke to the flashlight GameObject
+3. Set `Target` to your custom UdonBehaviour
+4. Set `Method Name` to "_ToggleLight"
+
+<Tip>
+Make sure the method name matches exactly (including underscores and capitalization) or the event won't be triggered.
+</Tip>
+
+## Source Code
+
+```csharp PickupInvoke.cs
+using UdonSharp;
+using UnityEngine;
+using VRC.Udon;
+
+namespace valenvrc.Common{
+    [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
+    public class PickupInvoke : UdonSharpBehaviour
+    {
+        [SerializeField] string methodName;
+        [SerializeField] UdonBehaviour target;
+
+        public override void OnPickupUseDown(){
+            target.SendCustomEvent(methodName);
+        }
+    }
+}
+```
+
+## Methods
+
+### OnPickupUseDown
+
+```csharp
+public override void OnPickupUseDown()
+```
+
+Automatically called by VRChat when the player presses the use button while holding the pickup. This method sends the configured custom event to the target UdonBehaviour.
+
+<Info>
+This component uses `BehaviourSyncMode.None`, meaning events are triggered locally and not automatically synchronized across the network. If you need networked behavior, implement it in your target UdonBehaviour.
+</Info>

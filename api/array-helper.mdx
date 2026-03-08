@@ -1,0 +1,194 @@
+---
+title: ArrayHelper
+description: Generic array manipulation utilities for UdonSharp, providing methods to add, remove, and check array contents.
+---
+
+## Overview
+
+The `ArrayHelper` class provides static utility methods for working with arrays in UdonSharp. It includes functionality for adding and removing items from arrays, checking for item existence, and sanitizing string arrays. All methods are generic and work with any type that can be stored in an array.
+
+This class extends `UdonSharpBehaviour` and is part of the `valenvrc.Common` namespace.
+
+## Methods
+
+### AddToList
+
+Adds an item to an array, expanding the array if necessary. If the item already exists in the array, it will not be added again.
+
+```csharp
+public static T[] AddToList<T>(T[] list, T item, out string result)
+```
+
+<ParamField path="list" type="T[]">
+  The original array to add the item to. Can be null (will be initialized as empty array).
+</ParamField>
+
+<ParamField path="item" type="T">
+  The item to add to the array.
+</ParamField>
+
+<ParamField path="result" type="string" out>
+  Output message indicating the result of the operation. Possible values:
+  - `"Item already exists"` - The item was already in the array
+  - `"Item added to existing slot"` - The item was added to an empty slot
+  - `"Item added to new slot"` - The array was expanded and the item was added
+</ParamField>
+
+**Returns:** A new array with the item added, or the original array if the item already exists.
+
+**Example:**
+
+```csharp
+using valenvrc.Common;
+
+public class PlayerManager : UdonSharpBehaviour
+{
+    private VRCPlayerApi[] players = new VRCPlayerApi[0];
+    
+    public void AddPlayer(VRCPlayerApi player)
+    {
+        string result;
+        players = ArrayHelper.AddToList(players, player, out result);
+        Debug.Log(result); // Logs the operation result
+    }
+}
+```
+
+---
+
+### Contains
+
+Checks if an item exists in an array.
+
+```csharp
+public static bool Contains<T>(T[] array, T item)
+```
+
+<ParamField path="array" type="T[]">
+  The array to search in. Can be null (returns false).
+</ParamField>
+
+<ParamField path="item" type="T">
+  The item to search for.
+</ParamField>
+
+**Returns:** `true` if the item exists in the array, `false` otherwise.
+
+**Example:**
+
+```csharp
+using valenvrc.Common;
+
+public class ItemValidator : UdonSharpBehaviour
+{
+    private string[] allowedItems = new string[] { "apple", "banana", "orange" };
+    
+    public bool IsItemAllowed(string itemName)
+    {
+        return ArrayHelper.Contains(allowedItems, itemName);
+    }
+}
+```
+
+---
+
+### RemoveFromList
+
+Removes an item from an array, optionally shrinking the array.
+
+```csharp
+public static T[] RemoveFromList<T>(T[] list, T item, out string result, bool shrink = false)
+```
+
+<ParamField path="list" type="T[]">
+  The original array to remove the item from. Can be null (returns empty array).
+</ParamField>
+
+<ParamField path="item" type="T">
+  The item to remove from the array.
+</ParamField>
+
+<ParamField path="result" type="string" out>
+  Output message indicating the result of the operation. Possible values:
+  - `"List is null"` - The input list was null
+  - `"Item not found"` - The item was not in the array
+  - `"Item removed"` - The item was set to default value (shrink = false)
+  - `"Item removed and list shrunk"` - The item was removed and array size reduced (shrink = true)
+</ParamField>
+
+<ParamField path="shrink" type="bool" default="false">
+  If `true`, the array will be shrunk after removing the item. If `false`, the item is set to its default value but the array size remains the same.
+</ParamField>
+
+**Returns:** A new array with the item removed, or the original array if the item was not found.
+
+**Example:**
+
+```csharp
+using valenvrc.Common;
+
+public class PlayerManager : UdonSharpBehaviour
+{
+    private VRCPlayerApi[] players = new VRCPlayerApi[10];
+    
+    // Remove without shrinking - leaves an empty slot
+    public void RemovePlayerKeepSlot(VRCPlayerApi player)
+    {
+        string result;
+        players = ArrayHelper.RemoveFromList(players, player, out result, false);
+        Debug.Log(result);
+    }
+    
+    // Remove and shrink - reduces array size
+    public void RemovePlayerShrink(VRCPlayerApi player)
+    {
+        string result;
+        players = ArrayHelper.RemoveFromList(players, player, out result, true);
+        Debug.Log(result);
+    }
+}
+```
+
+---
+
+### SanitizeStringArray
+
+Sanitizes a string array by ensuring no null values exist and optionally trimming whitespace from each string.
+
+```csharp
+public static string[] SanitizeStringArray(string[] input, bool trimWhitespace = true)
+```
+
+<ParamField path="input" type="string[]">
+  The input string array to sanitize. Can be null (returns empty array).
+</ParamField>
+
+<ParamField path="trimWhitespace" type="bool" default="true">
+  If `true`, whitespace will be trimmed from each string using `String.Trim()`.
+</ParamField>
+
+**Returns:** A new string array with all null or empty values replaced with empty strings, and optionally trimmed.
+
+**Example:**
+
+```csharp
+using valenvrc.Common;
+
+public class InputProcessor : UdonSharpBehaviour
+{
+    public void ProcessUserInput(string[] userInputs)
+    {
+        // Clean up the input array
+        string[] cleanInputs = ArrayHelper.SanitizeStringArray(userInputs, true);
+        
+        foreach (string input in cleanInputs)
+        {
+            // Now safe to process without null checks
+            if (input.Length > 0)
+            {
+                Debug.Log($"Processing: {input}");
+            }
+        }
+    }
+}
+```

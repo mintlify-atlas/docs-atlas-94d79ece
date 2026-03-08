@@ -1,0 +1,112 @@
+---
+title: ButtonCooldown
+description: Temporarily disables a button or selectable UI element after interaction to prevent rapid repeated clicks.
+---
+
+## Overview
+
+The `ButtonCooldown` component provides a simple way to add cooldown behavior to any Unity UI Selectable component (Button, Toggle, Slider, etc.). When triggered, it disables the UI element for a specified duration, then automatically re-enables it. This is useful for preventing spam clicks on important buttons or rate-limiting user interactions.
+
+<Note>
+This component uses `BehaviourSyncMode.NoVariableSync`, meaning cooldowns are local to each player and not synchronized across the network.
+</Note>
+
+## Parameters
+
+<ParamField path="cooldown" type="float" default="2">
+  The duration in seconds that the UI element will remain disabled after `_setCooldown` is called.
+</ParamField>
+
+## Methods
+
+### `_setCooldown()`
+
+```csharp
+public void _setCooldown()
+```
+
+Disables the attached Selectable component and schedules it to be re-enabled after the cooldown duration expires.
+
+**Behavior:**
+- Immediately sets the Selectable's `interactable` property to `false`
+- Schedules `_resetCooldown` to be called after the specified cooldown time
+
+### `_resetCooldown()`
+
+```csharp
+public void _resetCooldown()
+```
+
+Re-enables the attached Selectable component. This is typically called automatically by the delayed event system, but can also be called manually if needed.
+
+**Behavior:**
+- Sets the Selectable's `interactable` property to `true`
+
+## Usage
+
+<Steps>
+  <Step title="Add the Component">
+    Add the `ButtonCooldown` component to any GameObject that has a Selectable component (Button, Toggle, Dropdown, etc.).
+  </Step>
+  
+  <Step title="Configure Cooldown Duration">
+    Set the `cooldown` field in the Inspector to your desired duration in seconds. The default is 2 seconds.
+  </Step>
+  
+  <Step title="Wire Up the Event">
+    In your Button's `OnClick()` event (or equivalent interaction event), add the `ButtonCooldown._setCooldown` method as a listener. This will trigger the cooldown when the button is clicked.
+  </Step>
+</Steps>
+
+<Tip>
+You can chain this with other button actions. Just make sure `_setCooldown` is called in the button's event list so the cooldown activates after the user interacts with it.
+</Tip>
+
+## Example
+
+### Basic Button with Cooldown
+
+1. Create a Button in your Unity scene
+2. Add the `ButtonCooldown` component to the Button GameObject
+3. Set the cooldown to 5 seconds
+4. In the Button component's `OnClick()` events, add:
+   - Your custom action (e.g., `MyScript.DoSomething`)
+   - `ButtonCooldown._setCooldown` (on the same GameObject)
+
+### Common Use Cases
+
+- **Respawn buttons**: Prevent players from spamming the respawn button
+- **World actions**: Rate-limit interactions with world objects
+- **UI navigation**: Prevent rapid panel switching that could cause performance issues
+- **Purchase buttons**: Add a cooldown to prevent accidental double-purchases
+
+## Code Reference
+
+```csharp
+using UdonSharp;
+using UnityEngine.UI;
+using UnityEngine;
+
+namespace valenvrc.Common{
+    [UdonBehaviourSyncMode(BehaviourSyncMode.NoVariableSync)]
+    public class ButtonCooldown : UdonSharpBehaviour
+    {
+        [SerializeField] float cooldown = 2;
+
+        public void _setCooldown(){
+            Selectable i = GetComponent<Selectable>();
+            i.interactable = false;
+            SendCustomEventDelayedSeconds("_resetCooldown", cooldown);
+        }
+
+        public void _resetCooldown(){
+            Selectable i = GetComponent<Selectable>();
+            i.interactable = true;
+        }
+    }
+}
+```
+
+<Info>
+Since this component requires a Selectable component on the same GameObject, make sure your target object has a Button, Toggle, Slider, Dropdown, or other UI Selectable component attached.
+</Info>

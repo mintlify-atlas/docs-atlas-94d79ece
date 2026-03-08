@@ -1,0 +1,141 @@
+---
+title: LocalObjectRespawn
+description: Respawns a GameObject to its original position and rotation locally
+---
+
+## Overview
+
+The `LocalObjectRespawn` component provides a simple way to reset a GameObject back to its starting position and rotation. This is particularly useful for pickups, puzzle pieces, or any interactive objects that need to be reset to their original state. The respawn happens locally for each player.
+
+<Note>
+This component respawns objects locally only. It does not synchronize the respawn across the network.
+</Note>
+
+## Parameters
+
+<ResponseField name="objectToRespawn" type="GameObject" required>
+  The GameObject that will be respawned when the respawn method is triggered. This is typically a pickup object or any movable GameObject.
+</ResponseField>
+
+<ResponseField name="respawnPoint" type="Transform">
+  Optional transform that defines where the object should respawn. If left null, the object will respawn at its initial position and rotation from scene start.
+  
+  <Info>
+  Tooltip: "Where to respawn the object, if null default position will be used"
+  </Info>
+</ResponseField>
+
+## Usage
+
+<Steps>
+  <Step title="Create Reset Button or Trigger">
+    Create a GameObject that will act as your respawn trigger (e.g., a button, collision trigger, or interact point).
+  </Step>
+  
+  <Step title="Add LocalObjectRespawn Component">
+    Add the `LocalObjectRespawn` component to your trigger GameObject.
+  </Step>
+  
+  <Step title="Assign Object to Respawn">
+    Drag the GameObject you want to respawn into the `Object To Respawn` field.
+  </Step>
+  
+  <Step title="Configure Respawn Point (Optional)">
+    If you want the object to respawn at a different location than its starting position, assign a Transform to the `Respawn Point` field. Otherwise, leave it empty to use the object's initial position.
+  </Step>
+</Steps>
+
+<Warning>
+If the `Object To Respawn` field is not assigned, the component will log an error and disable itself on Start.
+</Warning>
+
+## Interaction Methods
+
+The component can be triggered in two ways:
+
+### Via Interact Event
+
+Players can interact with the GameObject (if it has a collider and is interactable) to trigger the respawn.
+
+### Via Custom Event
+
+Other scripts can call the public `_Respawn()` method to trigger the respawn programmatically.
+
+## Example Scenario
+
+You have a puzzle where players need to place blocks in specific locations. You want to add a reset button that returns all blocks to their starting positions:
+
+1. Create a button GameObject with a collider
+2. Add `LocalObjectRespawn` to the button
+3. Assign each puzzle block to separate `LocalObjectRespawn` components
+4. Players can interact with the button to reset the blocks
+
+<Tip>
+If you want to respawn the object to a different location than where it started, create an empty GameObject at the desired respawn location and assign it as the Respawn Point.
+</Tip>
+
+## Source Code
+
+```csharp LocalObjectRespawn.cs
+using UnityEngine;
+using UdonSharp;
+
+namespace valenvrc.Common{
+    [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
+    public class LocalObjectRespawn : UdonSharpBehaviour
+    {
+        [SerializeField] GameObject objectToRespawn;
+        [SerializeField,Tooltip("Where to respawn the object, if null default position will be used")] Transform respawnPoint;
+
+        Vector3 respawnPosition;
+        Quaternion respawnRotation;
+
+        void Start(){
+            if (objectToRespawn == null){
+                Debug.LogError("Object to respawn is not assigned.", this);
+                gameObject.SetActive(false);
+                return;
+            }
+            if (respawnPoint == null){
+                respawnPosition = objectToRespawn.transform.position;
+                respawnRotation = objectToRespawn.transform.rotation;
+            }
+            else{
+                respawnPosition = respawnPoint.position;
+                respawnRotation = respawnPoint.rotation;
+            }
+        }
+
+        public override void Interact(){
+            _Respawn();
+        }
+
+        public void _Respawn(){
+            objectToRespawn.transform.position = respawnPosition;
+            objectToRespawn.transform.rotation = respawnRotation;
+        }
+    }
+}
+```
+
+## Methods
+
+### Interact
+
+```csharp
+public override void Interact()
+```
+
+Called when a player interacts with the GameObject. Triggers the respawn operation.
+
+### _Respawn
+
+```csharp
+public void _Respawn()
+```
+
+Public method that resets the target object to its respawn position and rotation. Can be called by other UdonBehaviours via `SendCustomEvent`.
+
+<Info>
+The respawn position and rotation are captured at Start time. If using a `respawnPoint`, make sure it's positioned correctly before the scene starts, as its position won't update dynamically.
+</Info>

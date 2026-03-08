@@ -1,0 +1,150 @@
+---
+title: NightModeSlider
+description: Controls post-processing volume weight with a UI slider for adjustable visual effects like night mode or brightness.
+---
+
+## Overview
+
+The `NightModeSlider` component connects a Unity UI Slider to a Post Process Volume, allowing players to adjust the intensity of post-processing effects in real-time. This is commonly used for night mode toggles, brightness controls, or any scenario where players should be able to customize visual effects.
+
+<Warning>
+Post-processing effects are not visible on Quest/Android platforms. The component automatically disables the slider on Quest builds to avoid confusion.
+</Warning>
+
+## Parameters
+
+<ParamField path="postProcessVolume" type="PostProcessVolume" required>
+  The Post Process Volume whose weight will be controlled by the slider. The weight ranges from 0 (no effect) to 1 (full effect).
+</ParamField>
+
+<ParamField path="slider" type="Slider">
+  The UI Slider component that controls the post-processing intensity. If not assigned, the component will attempt to find a Slider on the same GameObject.
+</ParamField>
+
+## Methods
+
+### `OnValueChange()`
+
+```csharp
+public void OnValueChange()
+```
+
+<Info>
+This method is only compiled for Windows standalone builds (`UNITY_STANDALONE_WIN`). It has no effect on Quest/Android builds.
+</Info>
+
+Updates the Post Process Volume weight to match the current slider value.
+
+**Behavior:**
+- Reads the current value from the slider
+- Sets the `postProcessVolume.weight` to that value
+- Must be called from the slider's `OnValueChanged` event
+
+## Usage
+
+<Steps>
+  <Step title="Set Up Post Processing">
+    Create a Post Process Volume in your scene with the desired effects (bloom, color grading, vignette, etc.). Configure the effects to your liking.
+  </Step>
+  
+  <Step title="Create the Slider">
+    Add a UI Slider to your canvas. Configure its min value to 0 and max value to 1. Set the initial value to match your desired default post-processing intensity.
+  </Step>
+  
+  <Step title="Add the Component">
+    Add the `NightModeSlider` component to the Slider GameObject (or any GameObject in your scene).
+  </Step>
+  
+  <Step title="Assign References">
+    In the Inspector:
+    - Assign your Post Process Volume to the `postProcessVolume` field
+    - If the component is not on the same GameObject as the Slider, assign the Slider to the `slider` field
+  </Step>
+  
+  <Step title="Wire the Event">
+    In the Slider's `OnValueChanged()` event, add `NightModeSlider.OnValueChange` as a listener.
+  </Step>
+</Steps>
+
+<Tip>
+Set your Post Process Volume's initial weight to match the slider's initial value for consistency when the world loads.
+</Tip>
+
+## Platform Behavior
+
+### PC/Windows Builds
+- The slider functions normally
+- Players can adjust post-processing intensity in real-time
+- The `OnValueChange` method updates the volume weight
+
+### Quest/Android Builds
+- The slider is automatically disabled on Start
+- A debug log message indicates that Quest users don't see post-processing
+- The component remains inactive but doesn't cause errors
+
+<Note>
+The platform-specific behavior is handled automatically through Unity's conditional compilation directives (`#if UNITY_ANDROID` and `#if UNITY_STANDALONE_WIN`).
+</Note>
+
+## Example Configurations
+
+### Night Mode Toggle
+
+1. Create a Post Process Volume with:
+   - Color Grading: Reduced temperature (blue tint)
+   - Vignette: Increased intensity
+2. Set slider range: 0 to 1
+3. Players can slide from day (0) to night (1) appearance
+
+### Brightness Control
+
+1. Create a Post Process Volume with:
+   - Color Grading: Exposure adjustment
+2. Set slider range: 0 (dark) to 1 (bright)
+3. Players can adjust world brightness to their preference
+
+## Code Reference
+
+```csharp
+using UdonSharp;
+using UnityEngine;
+using UnityEngine.Rendering.PostProcessing;
+using UnityEngine.UI;
+
+namespace valenvrc.Common{
+    [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
+    public class NightModeSlider : UdonSharpBehaviour
+    {
+        [SerializeField] PostProcessVolume postProcessVolume;
+        [SerializeField] Slider slider;
+
+        void Start(){
+            if (!slider) slider = GetComponent<Slider>();
+            if (!slider || !postProcessVolume){
+                Debug.LogError("NightModeSlider: Missing slider or postProcessVolume reference.");
+                gameObject.SetActive(false);
+            }
+            #if UNITY_ANDROID
+            Debug.Log("NightModeSlider: Quest users dont see post processing, disabling slider.");
+            slider.enabled = false;
+            #endif
+        }
+
+        #if UNITY_STANDALONE_WIN
+        public void OnValueChange(){
+            if(postProcessVolume)postProcessVolume.weight = slider.value;
+        }
+        #endif
+    }
+}
+```
+
+## Troubleshooting
+
+<Warning>
+If you see the error "NightModeSlider: Missing slider or postProcessVolume reference", make sure both references are properly assigned in the Inspector. The component will disable itself if either reference is missing.
+</Warning>
+
+<Info>
+The component uses `BehaviourSyncMode.None`, meaning each player's slider position is independent and not synchronized across the network. Each player can set their own visual preferences.
+</Info>

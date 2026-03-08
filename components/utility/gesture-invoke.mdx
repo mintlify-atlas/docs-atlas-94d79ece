@@ -1,0 +1,200 @@
+---
+title: GestureInvoke
+description: Executes actions based on keyboard input or VR controller gestures
+---
+
+## Overview
+
+The **GestureInvoke** component provides a flexible system for triggering actions based on player input gestures. It supports keyboard controls for desktop players and joystick gestures for VR players, with configurable actions like toggling objects, teleporting objects to positions, or teleporting the player.
+
+<Info>
+This component automatically detects whether the player is in VR mode and adjusts behavior accordingly.
+</Info>
+
+## Parameters
+
+### Input Configuration
+
+<ParamField path="RequireTriggerPressed" type="bool" default="true">
+  When enabled, requires the VR trigger button to be pressed while performing joystick gestures. Desktop players are unaffected by this setting.
+</ParamField>
+
+<ParamField path="gestureType" type="GestureType" default="KeyPress">
+  Determines the type of gesture input to listen for:
+  - `KeyPress`: Single keyboard key press (desktop)
+  - `RightJoyStickUpSeconds`: Hold right joystick up for specified duration
+  - `RightJoyStickDownSeconds`: Hold right joystick down for specified duration
+  - `RightJoyStickUpTimes`: Flick right joystick up multiple times
+  - `RightJoyStickDownTimes`: Flick right joystick down multiple times
+</ParamField>
+
+<ParamField path="RespawnKey" type="KeyCode" default="KeyCode.Q">
+  The keyboard key to press when `gestureType` is set to `KeyPress`. Only applies to desktop players.
+</ParamField>
+
+### Timing Configuration
+
+<ParamField path="times" type="float" default="0">
+  For gesture types ending in "Seconds", this is the duration to hold the joystick. For "Times" gesture types, this is the number of flicks required.
+</ParamField>
+
+<ParamField path="gracePeriod" type="float" default="0.5f">
+  Time window (in seconds) for counting multiple joystick flicks. Used with "Times" gesture types.
+</ParamField>
+
+<ParamField path="stickThreshold" type="float" default="0.5f">
+  Joystick axis threshold (0-1) that must be exceeded to register a gesture. Higher values require more deliberate movements.
+</ParamField>
+
+### Action Configuration
+
+<ParamField path="gestureAction" type="GestureActions" default="TeleportObject">
+  The action to perform when the gesture is completed:
+  - `Toggle`: Toggle the target object on/off
+  - `TeleportObject`: Move the target object to a specified position
+  - `TelportSelf`: Teleport the player to a target position
+</ParamField>
+
+<ParamField path="targetPosition" type="TargetPositions" default="Front">
+  Where to teleport the object (when `gestureAction` is `TeleportObject`):
+  - `Front`: In front of the player's head
+  - `RightHand`: At the right hand position
+  - `LeftHand`: At the left hand position
+  - `Custom`: At the custom transform specified in `tpoint`
+</ParamField>
+
+### Object References
+
+<ParamField path="targetObject" type="GameObject">
+  The GameObject to toggle or teleport, depending on the selected action.
+</ParamField>
+
+<ParamField path="tpoint" type="GameObject">
+  Transform reference for custom position or player teleport destination.
+</ParamField>
+
+<ParamField path="progressSlider" type="Slider" optional>
+  Optional UI Slider to show progress toward completing the gesture (useful for "Seconds" gesture types).
+</ParamField>
+
+## Usage
+
+<Steps>
+  <Step title="Add the Component">
+    Add the **GestureInvoke** component to any GameObject in your scene.
+  </Step>
+  
+  <Step title="Choose Gesture Type">
+    Select the appropriate `gestureType` based on your desired input method (keyboard or VR gesture).
+  </Step>
+  
+  <Step title="Configure Timing">
+    Set `times` to specify either hold duration (seconds) or number of flicks. Adjust `stickThreshold` and `gracePeriod` as needed.
+  </Step>
+  
+  <Step title="Select Action">
+    Choose the `gestureAction` you want to trigger (Toggle, TeleportObject, or TelportSelf).
+  </Step>
+  
+  <Step title="Assign Target Objects">
+    Assign the `targetObject` and/or `tpoint` GameObjects based on your selected action.
+  </Step>
+  
+  <Step title="Optional Progress UI">
+    If using a "Seconds" gesture type, optionally assign a UI Slider to `progressSlider` for visual feedback.
+  </Step>
+</Steps>
+
+## Methods
+
+### InputLookVertical(float value, UdonInputEventArgs args)
+
+```csharp
+public override void InputLookVertical(float value, UdonInputEventArgs args)
+```
+
+Handles vertical joystick input for VR players. Checks the joystick position against the threshold and triggers actions based on the configured gesture type.
+
+### InputUse(bool value, UdonInputEventArgs args)
+
+```csharp
+public override void InputUse(bool value, UdonInputEventArgs args)
+```
+
+Tracks the VR trigger button state when `RequireTriggerPressed` is enabled.
+
+## Code Example
+
+```csharp
+using UdonSharp;
+using UnityEngine;
+using UnityEngine.UI;
+using VRC.SDKBase;
+using VRC.Udon.Common;
+
+namespace valenvrc.Common{
+    [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
+    public class GestureInvoke : UdonSharpBehaviour
+    {
+        [SerializeField] bool RequireTriggerPressed = true;
+        [SerializeField] GestureType gestureType = GestureType.KeyPress;
+        [SerializeField] GestureActions gestureAction = GestureActions.TeleportObject;
+        [SerializeField] TargetPositions targetPosition = TargetPositions.Front;
+        [SerializeField] KeyCode RespawnKey = KeyCode.Q;
+        [SerializeField] float times;
+        [SerializeField] float gracePeriod = 0.5f;
+        [SerializeField] float stickThreshold = 0.5f;
+        [SerializeField] GameObject targetObject;
+        [SerializeField] GameObject tpoint;
+        [SerializeField, Tooltip("Optional progress slider")] Slider progressSlider;
+
+        VRCPlayerApi localPlayer;
+        bool vrMode = false;
+        float time = 0;
+
+        void Start()
+        {
+            localPlayer = Networking.LocalPlayer;
+            vrMode = localPlayer.IsUserInVR();
+        }
+
+        // Additional implementation details in source code...
+    }
+}
+```
+
+## Common Use Cases
+
+- Creating respawn/reset systems with keyboard shortcuts
+- Summoning objects to the player's hand or front view
+- Quick teleport points for navigation
+- Toggle UI panels or menus with gestures
+- Accessibility features for VR players
+
+<Tip>
+For VR players, using joystick gestures prevents accidental activation. Requiring the trigger to be pressed (`RequireTriggerPressed`) adds an extra layer of safety.
+</Tip>
+
+<Warning>
+When teleporting objects to the player, ensure the target object doesn't have a rigidbody with physics constraints that would conflict with position changes.
+</Warning>
+
+## Enum Reference
+
+### GestureType
+- **KeyPress**: Single keyboard key press
+- **RightJoyStickUpSeconds**: Hold joystick up
+- **RightJoyStickDownSeconds**: Hold joystick down  
+- **RightJoyStickUpTimes**: Flick joystick up N times
+- **RightJoyStickDownTimes**: Flick joystick down N times
+
+### GestureActions
+- **Toggle**: Enable/disable target object
+- **TeleportObject**: Move object to position
+- **TelportSelf**: Teleport player
+
+### TargetPositions
+- **Front**: In front of player
+- **RightHand**: Right hand position
+- **LeftHand**: Left hand position
+- **Custom**: Custom transform

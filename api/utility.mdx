@@ -1,0 +1,78 @@
+---
+title: Utility
+description: General utility functions for VRChat world development, including color conversion helpers.
+---
+
+## Overview
+
+The `Utility` class provides static helper methods for common operations in VRChat world development. Currently, it focuses on color manipulation utilities, specifically converting Unity `Color` objects to hexadecimal string representations.
+
+This class extends `UdonSharpBehaviour` and is part of the `valenvrc.Common` namespace.
+
+## Methods
+
+### GetColorHex
+
+Converts a Unity `Color` to a hexadecimal color string (without the # prefix).
+
+```csharp
+public static string GetColorHex(Color c)
+```
+
+<ParamField path="c" type="Color">
+  The Unity `Color` object to convert to a hexadecimal string.
+</ParamField>
+
+**Returns:** A 6-character hexadecimal string representing the RGB values of the color (e.g., `"FF0000"` for red).
+
+**Details:**
+- The method converts the `Color` (float values 0-1) to `Color32` (byte values 0-255)
+- Each color component (R, G, B) is clamped between 0 and 255
+- Alpha channel is ignored in the output
+- Returns uppercase hexadecimal format without the `#` prefix
+
+**Example:**
+
+```csharp
+using valenvrc.Common;
+using UnityEngine;
+
+public class ColorDisplay : UdonSharpBehaviour
+{
+    public Material targetMaterial;
+    
+    public void UpdateColorDisplay()
+    {
+        Color currentColor = targetMaterial.color;
+        string hexColor = Utility.GetColorHex(currentColor);
+        
+        Debug.Log($"Current color: #{hexColor}");
+        // Output: Current color: #FF5733
+    }
+    
+    public void LogPredefinedColors()
+    {
+        Debug.Log($"Red: #{Utility.GetColorHex(Color.red)}");     // FF0000
+        Debug.Log($"Green: #{Utility.GetColorHex(Color.green)}");   // 00FF00
+        Debug.Log($"Blue: #{Utility.GetColorHex(Color.blue)}");    // 0000FF
+        Debug.Log($"White: #{Utility.GetColorHex(Color.white)}");   // FFFFFF
+        Debug.Log($"Black: #{Utility.GetColorHex(Color.black)}");   // 000000
+    }
+    
+    public void CreateHtmlColorString(Color color)
+    {
+        string hex = Utility.GetColorHex(color);
+        string htmlColor = $"#{hex}";
+        
+        // Use in UI or text formatting
+        Debug.Log($"<color={htmlColor}>Colored Text</color>");
+    }
+}
+```
+
+**Common Use Cases:**
+
+1. **UI Text Formatting:** Generate color codes for Unity's rich text tags
+2. **Web Integration:** Create HTML/CSS compatible color codes
+3. **Color Persistence:** Store colors as compact string representations
+4. **Debugging:** Display human-readable color values in logs

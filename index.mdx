@@ -1,97 +1,134 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "ValenVRC Common"
+description: "A collection of useful UdonSharp scripts and utilities for VRChat world development in Unity"
 ---
 
-## Setting up
+<Note>
+  **ValenVRC Common** is a comprehensive Unity package providing reusable UdonSharp components and utilities to accelerate your VRChat world development workflow.
+</Note>
 
-Get your documentation site up and running in minutes.
+## Quick Start
 
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
+Get started with ValenVRC Common in your VRChat world project.
 
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
+<CardGroup cols={2}>
   <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
+    title="Installation"
+    icon="download"
+    href="/installation"
   >
-    Edit your docs locally and preview them in real time.
+    Install the package via VCC or Unity Package Manager
   </Card>
   <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
+    title="Quickstart Guide"
+    icon="rocket"
+    href="/quickstart"
   >
-    Customize the design and colors of your site to match your brand.
+    Build your first world with ValenVRC Common components
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
+</CardGroup>
+
+## Key Features
+
+ValenVRC Common provides essential building blocks for VRChat world creation.
+
+<CardGroup cols={3}>
+  <Card
+    title="Animation Control"
+    icon="play"
+    href="/components/animation/animator-toggle"
   >
-    Organize your docs to help users find what they need and succeed with your product.
+    Toggle and trigger Animator parameters with ease
   </Card>
   <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
+    title="UI Utilities"
+    icon="window"
+    href="/components/ui/button-cooldown"
   >
-    Auto-generate API documentation from OpenAPI specifications.
-  </Card>
-</Columns>
-
-## Create beautiful pages
-
-Everything you need to create world-class documentation.
-
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
+    Button cooldowns, sliders, and panel management
   </Card>
   <Card
-    title="Code samples"
+    title="Event System"
+    icon="bolt"
+    href="/components/utility/invoke"
+  >
+    Invoke Udon events via interaction, triggers, or gestures
+  </Card>
+  <Card
+    title="Pickup Management"
+    icon="hand"
+    href="/components/pickups/pickup-invoke"
+  >
+    Respawn systems and pickup event handling
+  </Card>
+  <Card
+    title="Helper Utilities"
+    icon="toolbox"
+    href="/api/array-helper"
+  >
+    Static utilities for arrays, colors, and common tasks
+  </Card>
+  <Card
+    title="Editor Tools"
+    icon="wrench"
+    href="/api/editor/object-pool-utility"
+  >
+    Custom editors to streamline your workflow
+  </Card>
+</CardGroup>
+
+## Component Categories
+
+Explore the full library of components organized by category.
+
+<CardGroup cols={2}>
+  <Card
+    title="Animation Components"
+    icon="clapperboard"
+    href="/components/animation/animator-toggle"
+  >
+    AnimatorToggle, SyncedAnimatorToggle, DistanceAnimatorTrigger, and more
+  </Card>
+  <Card
+    title="UI Components"
+    icon="display"
+    href="/components/ui/button-cooldown"
+  >
+    ButtonCooldown, NightModeSlider, PanelActivator
+  </Card>
+  <Card
+    title="Utility Components"
+    icon="screwdriver-wrench"
+    href="/components/utility/invoke"
+  >
+    Invoke, TriggerInvoke, GestureInvoke, ColliderActivator, and more
+  </Card>
+  <Card
+    title="Pickup Components"
+    icon="hand-back-fist"
+    href="/components/pickups/pickup-invoke"
+  >
+    PickupInvoke, LocalObjectRespawn, PickUpResetZone, RespawnPickups
+  </Card>
+</CardGroup>
+
+## API Reference
+
+Comprehensive documentation for static utilities and editor tools.
+
+<CardGroup cols={2}>
+  <Card
+    title="Static Utilities"
     icon="code"
-    href="/essentials/code"
+    href="/api/array-helper"
   >
-    Add sample code to demonstrate how to use your product.
+    ArrayHelper and Utility classes for common operations
   </Card>
   <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
+    title="Editor Tools"
+    icon="pencil"
+    href="/api/editor/object-pool-utility"
   >
-    Display images and other media.
+    Custom editors and utilities for Unity Editor
   </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
-
-## Need inspiration?
-
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+</CardGroup>

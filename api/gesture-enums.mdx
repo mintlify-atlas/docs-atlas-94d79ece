@@ -1,0 +1,293 @@
+---
+title: Gesture Enums
+description: Enumeration types for defining gesture-based interactions in VRChat worlds.
+---
+
+## Overview
+
+The `valenvrc.Common` namespace provides three enumerations for configuring gesture-based interactions in VRChat worlds. These enums work together to define gesture types, actions triggered by gestures, and target positions for teleportation or object manipulation.
+
+## GestureType
+
+Defines the type of input gesture that can trigger an action.
+
+```csharp
+public enum GestureType
+{
+    KeyPress,
+    RightJoyStickUpSeconds,
+    RightJoyStickDownSeconds,
+    RightJoyStickUpTimes,
+    RightJoyStickDownTimes
+}
+```
+
+### Values
+
+- **KeyPress** - Triggered by a keyboard key press
+- **RightJoyStickUpSeconds** - Triggered by holding the right joystick up for a duration in seconds
+- **RightJoyStickDownSeconds** - Triggered by holding the right joystick down for a duration in seconds
+- **RightJoyStickUpTimes** - Triggered by moving the right joystick up a specific number of times
+- **RightJoyStickDownTimes** - Triggered by moving the right joystick down a specific number of times
+
+### Example Usage
+
+```csharp
+using valenvrc.Common;
+using UdonSharp;
+
+public class GestureController : UdonSharpBehaviour
+{
+    public GestureType gestureType = GestureType.RightJoyStickUpSeconds;
+    public float requiredDuration = 2.0f;
+    
+    private float currentDuration = 0f;
+    
+    void Update()
+    {
+        if (gestureType == GestureType.RightJoyStickUpSeconds)
+        {
+            // Check joystick input and increment duration
+            if (IsJoystickUp())
+            {
+                currentDuration += Time.deltaTime;
+                if (currentDuration >= requiredDuration)
+                {
+                    TriggerAction();
+                    currentDuration = 0f;
+                }
+            }
+            else
+            {
+                currentDuration = 0f;
+            }
+        }
+    }
+}
+```
+
+---
+
+## GestureActions
+
+Defines the action to be performed when a gesture is recognized.
+
+```csharp
+public enum GestureActions
+{
+    Toggle,
+    TeleportObject,
+    TelportSelf
+}
+```
+
+### Values
+
+- **Toggle** - Toggle the state of an object or system (on/off, enabled/disabled)
+- **TeleportObject** - Teleport a specified object to a target position
+- **TelportSelf** - Teleport the player to a target position (note: original spelling from source code)
+
+### Example Usage
+
+```csharp
+using valenvrc.Common;
+using UnityEngine;
+using UdonSharp;
+
+public class GestureActionHandler : UdonSharpBehaviour
+{
+    public GestureActions action = GestureActions.Toggle;
+    public GameObject targetObject;
+    public Transform teleportDestination;
+    
+    public void ExecuteGestureAction()
+    {
+        switch (action)
+        {
+            case GestureActions.Toggle:
+                targetObject.SetActive(!targetObject.activeSelf);
+                Debug.Log($"Toggled object: {targetObject.name}");
+                break;
+                
+            case GestureActions.TeleportObject:
+                if (targetObject != null && teleportDestination != null)
+                {
+                    targetObject.transform.position = teleportDestination.position;
+                    targetObject.transform.rotation = teleportDestination.rotation;
+                    Debug.Log($"Teleported object to: {teleportDestination.position}");
+                }
+                break;
+                
+            case GestureActions.TelportSelf:
+                // Teleport the local player
+                var player = Networking.LocalPlayer;
+                if (player != null && teleportDestination != null)
+                {
+                    player.TeleportTo(teleportDestination.position, teleportDestination.rotation);
+                    Debug.Log($"Teleported player to: {teleportDestination.position}");
+                }
+                break;
+        }
+    }
+}
+```
+
+---
+
+## TargetPositions
+
+Defines preset target positions for teleportation or object placement.
+
+```csharp
+public enum TargetPositions
+{
+    Front,
+    RightHand,
+    LeftHand,
+    Custom
+}
+```
+
+### Values
+
+- **Front** - Position in front of the player
+- **RightHand** - Position at the player's right hand (VR)
+- **LeftHand** - Position at the player's left hand (VR)
+- **Custom** - Use a custom position defined by the user
+
+### Example Usage
+
+```csharp
+using valenvrc.Common;
+using UnityEngine;
+using UdonSharp;
+using VRC.SDKBase;
+
+public class ObjectPositioner : UdonSharpBehaviour
+{
+    public TargetPositions targetPosition = TargetPositions.Front;
+    public GameObject objectToPosition;
+    public Transform customPosition;
+    public float frontDistance = 1.5f;
+    
+    public void PositionObject()
+    {
+        VRCPlayerApi player = Networking.LocalPlayer;
+        if (player == null || objectToPosition == null) return;
+        
+        Vector3 targetPos;
+        Quaternion targetRot;
+        
+        switch (targetPosition)
+        {
+            case TargetPositions.Front:
+                Vector3 forward = player.GetRotation() * Vector3.forward;
+                targetPos = player.GetPosition() + forward * frontDistance;
+                targetRot = player.GetRotation();
+                break;
+                
+            case TargetPositions.RightHand:
+                targetPos = player.GetBonePosition(HumanBodyBones.RightHand);
+                targetRot = player.GetBoneRotation(HumanBodyBones.RightHand);
+                break;
+                
+            case TargetPositions.LeftHand:
+                targetPos = player.GetBonePosition(HumanBodyBones.LeftHand);
+                targetRot = player.GetBoneRotation(HumanBodyBones.LeftHand);
+                break;
+                
+            case TargetPositions.Custom:
+            default:
+                if (customPosition != null)
+                {
+                    targetPos = customPosition.position;
+                    targetRot = customPosition.rotation;
+                }
+                else
+                {
+                    Debug.LogWarning("Custom position not set!");
+                    return;
+                }
+                break;
+        }
+        
+        objectToPosition.transform.position = targetPos;
+        objectToPosition.transform.rotation = targetRot;
+    }
+}
+```
+
+---
+
+## Complete Gesture System Example
+
+```csharp
+using valenvrc.Common;
+using UnityEngine;
+using UdonSharp;
+using VRC.SDKBase;
+
+public class CompleteGestureSystem : UdonSharpBehaviour
+{
+    [Header("Gesture Configuration")]
+    public GestureType gestureType = GestureType.RightJoyStickUpSeconds;
+    public GestureActions action = GestureActions.TeleportObject;
+    public TargetPositions targetPosition = TargetPositions.Front;
+    
+    [Header("References")]
+    public GameObject targetObject;
+    public Transform customTarget;
+    
+    [Header("Settings")]
+    public float gestureDuration = 1.5f;
+    public int gestureRepeatCount = 3;
+    
+    private float currentDuration = 0f;
+    private int currentCount = 0;
+    
+    void Update()
+    {
+        // Gesture detection logic here
+        // When gesture is completed, call ExecuteAction()
+    }
+    
+    private void ExecuteAction()
+    {
+        Vector3 destination = CalculateTargetPosition();
+        
+        switch (action)
+        {
+            case GestureActions.Toggle:
+                targetObject.SetActive(!targetObject.activeSelf);
+                break;
+                
+            case GestureActions.TeleportObject:
+                targetObject.transform.position = destination;
+                break;
+                
+            case GestureActions.TelportSelf:
+                Networking.LocalPlayer.TeleportTo(destination, Quaternion.identity);
+                break;
+        }
+    }
+    
+    private Vector3 CalculateTargetPosition()
+    {
+        VRCPlayerApi player = Networking.LocalPlayer;
+        
+        switch (targetPosition)
+        {
+            case TargetPositions.Front:
+                return player.GetPosition() + player.GetRotation() * Vector3.forward * 2f;
+            case TargetPositions.RightHand:
+                return player.GetBonePosition(HumanBodyBones.RightHand);
+            case TargetPositions.LeftHand:
+                return player.GetBonePosition(HumanBodyBones.LeftHand);
+            case TargetPositions.Custom:
+                return customTarget != null ? customTarget.position : Vector3.zero;
+            default:
+                return Vector3.zero;
+        }
+    }
+}
+```

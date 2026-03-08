@@ -1,0 +1,158 @@
+---
+title: Installation
+description: Step-by-step guide to installing ValenVRC Common in your Unity project
+---
+
+# Installation
+
+ValenVRC Common can be installed using the VRChat Creator Companion (VCC) or directly via Unity Package Manager. Choose the method that works best for your workflow.
+
+## Prerequisites
+
+Before installing ValenVRC Common, ensure you have:
+
+- **Unity 2022.3.22f1** or later
+- **VRChat SDK - Worlds** version 3.10.1 or higher
+- **UdonSharp** (automatically installed with VRChat SDK)
+
+<Info>
+  ValenVRC Common is designed for VRChat world creation and requires the VRChat Worlds SDK to function properly.
+</Info>
+
+## Installation via VRChat Creator Companion (Recommended)
+
+The VRChat Creator Companion (VCC) is the easiest way to install and manage ValenVRC Common.
+
+<Steps>
+  <Step title="Open VCC">
+    Launch the VRChat Creator Companion and select your project from the Projects list.
+    
+    If you haven't created a project yet, click "New" and select "World" to create a new VRChat world project.
+  </Step>
+  
+  <Step title="Add ValenVRC Repository">
+    Navigate to the Settings tab in VCC and add the ValenVRC package repository:
+    
+    ```
+    https://valenvrc.github.io/vpm/index.json
+    ```
+    
+    This repository contains all official ValenVRC packages.
+  </Step>
+  
+  <Step title="Install the Package">
+    Return to your project in VCC and click "Manage Project".
+    
+    Find **Valenvrc - Common** (`com.valenvrc.common`) in the available packages list and click the + button to add it to your project.
+    
+    VCC will automatically handle all dependencies.
+  </Step>
+  
+  <Step title="Open in Unity">
+    Click "Open Project" in VCC to launch your project in Unity.
+    
+    The package will be automatically imported and ready to use.
+  </Step>
+</Steps>
+
+## Installation via Unity Package Manager
+
+You can also install ValenVRC Common directly through Unity's Package Manager using a git URL.
+
+<Steps>
+  <Step title="Open Package Manager">
+    In Unity, navigate to **Window > Package Manager**.
+  </Step>
+  
+  <Step title="Add Package from Git URL">
+    Click the + button in the top-left corner of the Package Manager window and select **Add package from git URL**.
+  </Step>
+  
+  <Step title="Enter Git URL">
+    Paste the following git URL:
+    
+    ```
+    https://github.com/valenvrc/common.git
+    ```
+    
+    Press Enter or click Add.
+  </Step>
+  
+  <Step title="Wait for Installation">
+    Unity will download and install the package. This may take a few moments.
+    
+    Once complete, ValenVRC Common will appear in your Packages folder.
+  </Step>
+</Steps>
+
+<Note>
+  When installing via git URL, make sure you have the VRChat SDK already installed in your project, as Unity won't automatically resolve VPM dependencies.
+</Note>
+
+## Verify Installation
+
+After installation, verify that ValenVRC Common is working correctly:
+
+<Steps>
+  <Step title="Check Package Manager">
+    Open **Window > Package Manager** and look for **Valenvrc - Common** in the package list.
+    
+    You should see version 2.7.0 or later.
+  </Step>
+  
+  <Step title="Create a Test GameObject">
+    In your scene hierarchy, create a new empty GameObject.
+    
+    Click **Add Component** and search for "AnimatorToggle" or "Invoke".
+    
+    If you can find and add these components, the installation was successful!
+  </Step>
+  
+  <Step title="Check for Errors">
+    Open the Unity Console (**Window > General > Console**).
+    
+    There should be no errors related to ValenVRC Common or missing dependencies.
+  </Step>
+</Steps>
+
+## Troubleshooting
+
+### UdonSharp Compile Errors
+
+If you see UdonSharp compilation errors after installation:
+
+1. Ensure you have the latest version of the VRChat SDK installed
+2. Try **Assets > Reimport All** to refresh the project
+3. Restart Unity and let UdonSharp recompile all scripts
+
+### Missing Dependencies
+
+If Unity reports missing dependencies:
+
+1. Verify that VRChat SDK - Worlds (version 3.10.1+) is installed
+2. If using git URL installation, install the VRChat SDK manually through VCC first
+3. Check that your Unity version is 2022.3.22f1 or later
+
+### Package Not Found in VCC
+
+If you can't find ValenVRC Common in VCC:
+
+1. Double-check that you added the repository URL correctly in Settings
+2. Click the refresh button in VCC to update the package list
+3. Ensure you're looking in the "Community Packages" section
+
+<Info>
+  For additional support, join the ValenVRC Discord community at https://discord.gg/6AcpahXKQu
+</Info>
+
+## Next Steps
+
+Now that ValenVRC Common is installed, you're ready to start building! Check out the Quickstart guide to create your first interactive component.
+
+<Card 
+  title="Quickstart Tutorial" 
+  icon="rocket" 
+  href="/quickstart"
+>
+  Learn how to use AnimatorToggle to create an interactive door in just a few minutes
+</Card>

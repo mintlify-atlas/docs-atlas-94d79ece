@@ -1,0 +1,140 @@
+---
+title: 'TriggerToggle'
+description: 'Toggles GameObjects when the local player enters or exits a trigger collider'
+---
+
+## Overview
+
+The **TriggerToggle** component automatically toggles the active state of specified GameObjects when the local player enters or exits a trigger collider. This is useful for creating interactive elements like doors, lights, or UI panels that respond to player proximity.
+
+<Note>
+This component only affects the local player and does not synchronize across the network. Use `BehaviourSyncMode.None` for optimal performance.
+</Note>
+
+## Parameters
+
+<ParamField path="toggleableObjects" type="GameObject[]">
+  An array of GameObjects that will be toggled on and off when the player enters or exits the trigger zone.
+</ParamField>
+
+## How It Works
+
+The component responds to two trigger events:
+
+- **OnPlayerTriggerEnter**: When the local player enters the trigger, all GameObjects in the `toggleableObjects` array have their active state inverted
+- **OnPlayerTriggerExit**: When the local player exits the trigger, all GameObjects are toggled again (returning to their original state)
+
+<Info>
+Since the component toggles on both enter AND exit, objects will return to their original state after the player leaves the trigger zone.
+</Info>
+
+## Usage
+
+<Steps>
+  <Step title="Add a Collider">
+    Add a Collider component to your GameObject and enable the **Is Trigger** checkbox.
+  </Step>
+  
+  <Step title="Attach TriggerToggle">
+    Add the **TriggerToggle** component to the same GameObject that has the trigger collider.
+  </Step>
+  
+  <Step title="Configure Toggleable Objects">
+    In the Inspector, set the size of the **Toggleable Objects** array and assign the GameObjects you want to toggle when players enter/exit the trigger.
+  </Step>
+  
+  <Step title="Test in Play Mode">
+    Enter Play mode and walk into the trigger zone to test the toggle behavior.
+  </Step>
+</Steps>
+
+## Example Scenarios
+
+### Automatic Door
+
+Create a trigger zone in front of a door that toggles the door GameObject:
+
+1. Create a trigger collider at the door entrance
+2. Add TriggerToggle to the trigger
+3. Assign the door GameObject to `toggleableObjects`
+4. When players approach, the door activates; when they leave, it deactivates
+
+### Proximity Light
+
+Toggle lights when players enter an area:
+
+1. Create a large trigger zone around a room
+2. Add TriggerToggle to the trigger
+3. Assign light GameObjects to `toggleableObjects`
+4. Lights turn on when entering, off when exiting
+
+<Warning>
+Make sure your GameObjects have a Collider with **Is Trigger** enabled, or the trigger events will not fire.
+</Warning>
+
+## Code Reference
+
+```csharp TriggerToggle.cs
+using UdonSharp;
+using UnityEngine;
+using VRC.SDKBase;
+
+namespace valenvrc.Common{
+    [UdonBehaviourSyncMode(BehaviourSyncMode.None),Icon("Packages/com.valenvrc.common/Editor/Resources/ValenFace.png"), HelpURL("https://docs.valenvrc.com/valencommons/toggles#triggertoggle")]
+    public class TriggerToggle : UdonSharpBehaviour
+    {
+        [SerializeField] GameObject[] toggleableObjects;
+
+        public override void OnPlayerTriggerEnter(VRCPlayerApi player){
+            if (player.isLocal){
+                foreach (GameObject obj in toggleableObjects){
+                    obj.SetActive(!obj.activeSelf);
+                }
+            }
+        }
+
+        public override void OnPlayerTriggerExit(VRCPlayerApi player){
+            if (player.isLocal){
+                foreach (GameObject obj in toggleableObjects){
+                    obj.SetActive(!obj.activeSelf);
+                }
+            }
+        }
+    }
+}
+```
+
+## Methods
+
+### OnPlayerTriggerEnter
+
+```csharp
+public override void OnPlayerTriggerEnter(VRCPlayerApi player)
+```
+
+Called when a player enters the trigger collider. Toggles all GameObjects in `toggleableObjects` if the player is the local player.
+
+**Parameters:**
+- `player` (VRCPlayerApi): The player who entered the trigger
+
+### OnPlayerTriggerExit
+
+```csharp
+public override void OnPlayerTriggerExit(VRCPlayerApi player)
+```
+
+Called when a player exits the trigger collider. Toggles all GameObjects in `toggleableObjects` if the player is the local player.
+
+**Parameters:**
+- `player` (VRCPlayerApi): The player who exited the trigger
+
+<Tip>
+For more complex toggle logic or network-synchronized behavior, consider using UdonSharp's synced variables and custom toggle states.
+</Tip>
+
+## Technical Details
+
+- **Namespace**: `valenvrc.Common`
+- **Sync Mode**: `BehaviourSyncMode.None` (Local only)
+- **Inheritance**: `UdonSharpBehaviour`
+- **Source**: `TriggerToggle.cs:7`

@@ -1,0 +1,191 @@
+---
+title: TriggerAnimatorToggle
+description: Sets an animator boolean parameter based on player trigger collider enter/exit events
+---
+
+## Overview
+
+The **TriggerAnimatorToggle** component automatically controls a boolean animator parameter when players enter or exit a trigger collider. When a player enters, it sets the parameter to `true`; when they exit, it sets it to `false`.
+
+This is ideal for:
+- Proximity-activated animations
+- Door animations triggered by player presence
+- Area-based visual effects
+- Environmental reactions to player movement
+- Interactive zones
+
+## Parameters
+
+<ParamField path="anim" type="Animator" required>
+  The Animator component that contains the parameter you want to control. This must be assigned or the component will log an error on Start.
+</ParamField>
+
+<ParamField path="parameterName" type="string" required>
+  The name of the boolean parameter in the Animator controller. Must match exactly (case-sensitive).
+</ParamField>
+
+<ParamField path="workForAllPlayers" type="bool" default="false">
+  - **false**: Only triggers when the **local player** enters/exits (default behavior)
+  - **true**: Triggers when **any player** enters/exits the collider
+</ParamField>
+
+## Trigger Events
+
+### `OnPlayerTriggerEnter(VRCPlayerApi player)`
+
+Called when a player enters the trigger collider. Sets the animator parameter to `true` if:
+- The player is the local player, OR
+- `workForAllPlayers` is enabled
+
+### `OnPlayerTriggerExit(VRCPlayerApi player)`
+
+Called when a player exits the trigger collider. Sets the animator parameter to `false` if:
+- The player is the local player, OR
+- `workForAllPlayers` is enabled
+
+## Usage
+
+<Steps>
+  <Step title="Add a trigger collider">
+    Add a Collider component to the GameObject and enable **Is Trigger**. Common choices:
+    - Box Collider for rectangular areas
+    - Sphere Collider for radial zones
+    - Capsule Collider for doorways
+  </Step>
+  
+  <Step title="Add the component">
+    Add the **TriggerAnimatorToggle** component to the same GameObject with the trigger collider.
+  </Step>
+  
+  <Step title="Assign the Animator">
+    Drag the GameObject with an Animator component into the **anim** field. This can be the same GameObject or a different one.
+  </Step>
+  
+  <Step title="Set the parameter name">
+    Enter the exact name of the boolean parameter from your Animator controller in the **parameterName** field.
+  </Step>
+  
+  <Step title="Configure player behavior">
+    Choose whether to trigger for the local player only (default) or all players by setting **workForAllPlayers**.
+  </Step>
+  
+  <Step title="Test in play mode">
+    Walk into and out of the trigger zone to see the animator parameter change.
+  </Step>
+</Steps>
+
+## Code Example
+
+```csharp
+using UdonSharp;
+using UnityEngine;
+using VRC.SDKBase;
+
+namespace valenvrc.Common{
+    [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
+    public class TriggerAnimatorToggle : UdonSharpBehaviour
+    {
+        [SerializeField] Animator anim;
+        [SerializeField] string parameterName;
+        [SerializeField] bool workForAllPlayers = false;
+
+        int hash;
+
+        void Start(){
+            if (anim == null){
+                Debug.LogError("AnimatorToggle: Animator component not found on " + gameObject.name);
+                return;
+            }
+            if (string.IsNullOrEmpty(parameterName)) {
+                Debug.LogError("AnimatorToggle: Parameter name is not set on " + gameObject.name);
+                return;
+            }
+            hash = Animator.StringToHash(parameterName);
+        }
+
+        public override void OnPlayerTriggerEnter(VRCPlayerApi player){
+            if(player.isLocal || workForAllPlayers){
+                anim.SetBool(hash, true);
+            }
+        }
+        
+        public override void OnPlayerTriggerExit(VRCPlayerApi player){
+            if(player.isLocal || workForAllPlayers){
+                anim.SetBool(hash, false);
+            }
+        }
+    }
+}
+```
+
+## workForAllPlayers Behavior
+
+### Local Player Only (default)
+
+When `workForAllPlayers = false`:
+- Each player's client only responds to their own trigger events
+- Perfect for per-player effects like personal lighting or UI
+- More performant as animations only run when relevant
+
+```
+Player A enters → Player A sees animation
+Player B enters → Player B sees animation (independent of A)
+```
+
+### All Players
+
+When `workForAllPlayers = true`:
+- The trigger responds to any player entering, but the effect is still local
+- Useful for areas where you want activity from anyone to trigger effects
+- Note: This is still not networked; each client makes its own decision
+
+```
+Player A enters → Both A and B see their local animations trigger
+Player B enters → Both A and B see their local animations trigger
+```
+
+<Warning>
+  Even with `workForAllPlayers = true`, this component does not network sync. Each player's client independently decides whether to trigger the animation. The animator state is **local only**.
+</Warning>
+
+## Notes
+
+<Note>
+  The parameter name is converted to a hash for performance during `Start()`. This optimization is important since the trigger events can fire frequently.
+</Note>
+
+<Tip>
+  For networked trigger zones where all players should see the same animation state, consider combining this with [SyncedAnimatorToggle](/components/animation/synced-animator-toggle) or implementing custom networking logic.
+</Tip>
+
+<Info>
+  **Collider Setup**: Make sure the GameObject has a Collider with **Is Trigger** enabled. Without this, `OnPlayerTriggerEnter` and `OnPlayerTriggerExit` will never be called.
+</Info>
+
+## Use Cases
+
+**Local Player Only (`workForAllPlayers = false`):**
+- Personal lighting effects
+- Player-specific UI popups
+- Audio zones (using VRC spatial audio)
+- Per-player visual effects
+
+**All Players (`workForAllPlayers = true`):**
+- Particle systems that should show activity
+- Environmental effects in public areas
+- Visual indicators of zone occupation
+- Ambient animations
+
+## Error Handling
+
+The component performs validation in `Start()` and will log errors if:
+- The Animator component is not assigned
+- The parameter name is null or empty
+
+When errors occur, the component continues to exist but won't function properly. The trigger events will still fire, but no animator updates will occur.
+
+## Performance Considerations
+
+- The component uses cached parameter hashes for optimal performance
+- Trigger events only fire when players actually enter/exit the collider
+- Using `workForAllPlayers = false` (default) is more performant as it filters out unnecessary checks

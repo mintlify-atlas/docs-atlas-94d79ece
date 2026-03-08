@@ -1,0 +1,145 @@
+---
+title: OpenGroupButton
+description: Opens a VRChat group page when interacted with
+---
+
+## Overview
+
+The **OpenGroupButton** component creates an interactive button that opens a specified VRChat group page when clicked. This is useful for promoting your VRChat group, community, or organization directly within your world.
+
+<Info>
+This component uses VRChat's Economy API to open group pages in the player's overlay or web browser.
+</Info>
+
+## Parameters
+
+<ParamField path="GroupIdentifier" type="string" default="grp_32fd99ba-2ec3-4408-9dce-74cf4ea0b713">
+  The VRChat group identifier (GUID) for the group you want to open. Group identifiers start with `grp_` followed by a UUID.
+</ParamField>
+
+## Usage
+
+<Steps>
+  <Step title="Get Your Group ID">
+    Find your VRChat group's identifier from the group page URL. It will look like `grp_xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx`.
+  </Step>
+  
+  <Step title="Add the Component">
+    Add the **OpenGroupButton** component to an interactable GameObject (one with an appropriate collider).
+  </Step>
+  
+  <Step title="Set Group Identifier">
+    Paste your group's identifier into the `GroupIdentifier` field in the inspector.
+  </Step>
+  
+  <Step title="Test Interaction">
+    When a player interacts with the GameObject, the group page will open in their VRChat overlay.
+  </Step>
+</Steps>
+
+## Methods
+
+### Interact()
+
+```csharp
+public override void Interact()
+```
+
+Automatically called by VRChat when a player interacts with the GameObject. Triggers the `_OpenGroupPage()` method.
+
+### _OpenGroupPage()
+
+```csharp
+public void _OpenGroupPage()
+```
+
+Opens the VRChat group page using the configured `GroupIdentifier`. This method can also be called directly from other Udon scripts.
+
+<Note>
+The underscore prefix in `_OpenGroupPage()` is a naming convention used in this codebase for internal/public methods that can be called via SendCustomEvent.
+</Note>
+
+## Code Example
+
+```csharp
+using UdonSharp;
+using VRC.Economy;
+using UnityEngine;
+
+namespace valenvrc.Common{
+    [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
+    public class OpenGroupButton : UdonSharpBehaviour{
+
+        [SerializeField] string GroupIdentifier = "grp_32fd99ba-2ec3-4408-9dce-74cf4ea0b713";
+
+        public override void Interact(){
+            _OpenGroupPage();
+        }
+
+        public void _OpenGroupPage(){
+            Store.OpenGroupPage(GroupIdentifier);
+        }
+    }
+}
+```
+
+## Finding Your Group Identifier
+
+Your VRChat group identifier can be found in several ways:
+
+1. **From the Group URL**: Visit your group page on vrchat.com. The URL will contain the group ID:
+   ```
+   https://vrchat.com/home/group/grp_xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
+   ```
+
+2. **From the VRChat API**: If you have API access, you can query your group information to retrieve the ID.
+
+<Tip>
+The default group ID in the component is just an example. Make sure to replace it with your actual group's identifier.
+</Tip>
+
+## Common Use Cases
+
+- Creating "Join Our Group" buttons in world hubs
+- Promoting community groups at world spawn points
+- Adding group information kiosks in social spaces
+- Building interactive group discovery areas
+- Creating multi-group showcase galleries
+
+## Integration Example
+
+You can also trigger this from another script:
+
+```csharp
+using UdonSharp;
+using UnityEngine;
+
+public class MultiGroupDisplay : UdonSharpBehaviour
+{
+    [SerializeField] OpenGroupButton[] groupButtons;
+    
+    public void OpenGroupAtIndex(int index)
+    {
+        if (index >= 0 && index < groupButtons.Length)
+        {
+            groupButtons[index]._OpenGroupPage();
+        }
+    }
+}
+```
+
+<Warning>
+Make sure your group identifier is correct. Invalid group IDs may cause errors or fail silently.
+</Warning>
+
+## Design Recommendations
+
+- Place group buttons in highly visible, accessible locations
+- Use clear signage indicating what the button does
+- Consider adding a TextMeshPro label with the group name
+- Combine with other promotional materials like group logos or posters
+- Test the button to ensure the correct group opens
+
+<Info>
+Players will see the group page in their VRChat overlay, allowing them to view group information, join, or request membership without leaving your world.
+</Info>

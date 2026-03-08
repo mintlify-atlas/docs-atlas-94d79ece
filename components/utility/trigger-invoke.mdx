@@ -1,0 +1,104 @@
+---
+title: TriggerInvoke
+description: Invokes custom events on target UdonBehaviours when the local player enters a trigger collider
+---
+
+## Overview
+
+The **TriggerInvoke** component automatically triggers custom events on one or more UdonBehaviour targets when the local player enters a trigger collider. This is useful for creating automatic activation zones, entrance effects, or proximity-based interactions.
+
+<Warning>
+This component requires a Collider component with "Is Trigger" enabled on the same GameObject.
+</Warning>
+
+## Parameters
+
+<ParamField path="methodNames" type="string[]" default="new string[1]">
+  Array of method names to invoke on the corresponding targets. Each element corresponds to a target at the same index.
+</ParamField>
+
+<ParamField path="targets" type="UdonBehaviour[]" default="new UdonBehaviour[1]">
+  Array of UdonBehaviour components to invoke methods on. Each target will have its corresponding method from `methodNames` called when the local player enters the trigger.
+</ParamField>
+
+## Usage
+
+<Steps>
+  <Step title="Add Collider Component">
+    Ensure your GameObject has a Collider component (Box Collider, Sphere Collider, etc.) with **"Is Trigger"** checked.
+  </Step>
+  
+  <Step title="Add TriggerInvoke Component">
+    Add the **TriggerInvoke** component to the same GameObject.
+  </Step>
+  
+  <Step title="Configure Arrays">
+    Set the size of both the `targets` and `methodNames` arrays to match the number of events you want to trigger.
+  </Step>
+  
+  <Step title="Assign Targets and Methods">
+    For each target UdonBehaviour, specify the method name you want to invoke. The method must be public on the target script.
+  </Step>
+  
+  <Step title="Test in Play Mode">
+    Walk into the trigger zone to test that the events fire correctly.
+  </Step>
+</Steps>
+
+## Methods
+
+### OnPlayerTriggerEnter(VRCPlayerApi player)
+
+```csharp
+public override void OnPlayerTriggerEnter(VRCPlayerApi player)
+```
+
+Automatically called by VRChat when a player enters the trigger collider. Only responds to the local player (remote players are ignored) and invokes all configured methods on their respective targets.
+
+<Info>
+Only the local player will trigger events. Remote players entering the trigger will be ignored to prevent unintended behavior.
+</Info>
+
+## Code Example
+
+```csharp
+using UdonSharp;
+using UnityEngine;
+using VRC.SDKBase;
+using VRC.Udon;
+
+namespace valenvrc.Common
+{
+    [RequireComponent(typeof(Collider))]
+    [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
+    public class TriggerInvoke : UdonSharpBehaviour
+    {
+        [SerializeField] string[] methodNames = new string[1];
+        [SerializeField] UdonBehaviour[] targets = new UdonBehaviour[1];
+
+        public override void OnPlayerTriggerEnter(VRCPlayerApi player)
+        {
+            if (!player.isLocal) return;
+            for (int i = 0; i < targets.Length; i++)
+                if (targets[i] != null && !string.IsNullOrEmpty(methodNames[i]))
+                    targets[i].SendCustomEvent(methodNames[i]);
+        }
+    }
+}
+```
+
+## Common Use Cases
+
+- Creating entrance zones that trigger welcome messages or effects
+- Automatically activating systems when players enter an area
+- Loading or unloading content based on player proximity
+- Triggering ambient sounds or music when entering a room
+- Activating security systems or locked door mechanisms
+
+<Tip>
+Make your trigger collider slightly larger than you think you need to ensure reliable activation. Players moving quickly might miss small triggers.
+</Tip>
+
+<Note>
+Null targets and empty method names are safely ignored, allowing for flexible configuration.
+</Note>

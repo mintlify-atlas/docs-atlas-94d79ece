@@ -1,0 +1,185 @@
+---
+title: DistanceAnimatorTrigger
+description: Continuously updates an animator float parameter based on the local player's distance from a target
+---
+
+## Overview
+
+The **DistanceAnimatorTrigger** component continuously monitors the distance between the local player and a target transform, converting that distance to a normalized float value (0.0 to 1.0) and applying it to an animator parameter.
+
+This is perfect for proximity-based animations such as:
+- Reactivity effects that intensify as players approach
+- Creature animations that respond to player distance
+- Environmental effects triggered by proximity
+- Audio-visual feedback based on distance
+
+## Parameters
+
+<ParamField path="MinDistance" type="float" default="5">
+  **Tooltip**: "At this distance or more the parameter value is 0.0"
+  
+  When the player is at this distance or farther, the animator parameter is set to `0.0`.
+</ParamField>
+
+<ParamField path="MaxDistance" type="float" default="1">
+  **Tooltip**: "At this distance or less the parameter value is 1.0"
+  
+  When the player is at this distance or closer, the animator parameter is set to `1.0`.
+</ParamField>
+
+<ParamField path="TargetAnimator" type="Animator" required>
+  The Animator component where the distance parameter will be set.
+</ParamField>
+
+<ParamField path="ParameterName" type="string" default="DistanceParam">
+  The name of the float parameter in the Animator controller. Must match exactly (case-sensitive).
+</ParamField>
+
+<ParamField path="TargetTransform" type="Transform" required>
+  The transform to measure distance from. Typically the object that should react to the player's proximity.
+</ParamField>
+
+## Behavior
+
+The component runs in `LateUpdate()`, continuously:
+1. Calculating the distance between `TargetTransform` and the local player's position
+2. Using `Mathf.InverseLerp` to convert the distance to a 0-1 range based on `MinDistance` and `MaxDistance`
+3. Setting the animator float parameter to this normalized value
+
+**Distance Mapping:**
+- Distance ≥ MinDistance → Parameter = `0.0`
+- Distance ≤ MaxDistance → Parameter = `1.0`
+- Distance between → Parameter = interpolated value between 0 and 1
+
+<Info>
+  Note that `MaxDistance` is the "close" distance and `MinDistance` is the "far" distance. The naming reflects where the parameter value reaches its maximum (1.0) and minimum (0.0).
+</Info>
+
+## Usage
+
+<Steps>
+  <Step title="Add the component">
+    Add the **DistanceAnimatorTrigger** component to any GameObject in your scene.
+  </Step>
+  
+  <Step title="Assign the Target Transform">
+    Drag the object you want to measure distance from into the **TargetTransform** field.
+  </Step>
+  
+  <Step title="Assign the Animator">
+    Drag the GameObject with an Animator component into the **TargetAnimator** field.
+  </Step>
+  
+  <Step title="Set the parameter name">
+    Enter the name of the float parameter in your Animator controller in the **ParameterName** field.
+  </Step>
+  
+  <Step title="Configure distances">
+    Set **MaxDistance** (closest range for full intensity) and **MinDistance** (farthest range for no effect).
+  </Step>
+  
+  <Step title="Test in play mode">
+    Use the Gizmo visualization to see the distance ranges. The green sphere shows MaxDistance, the red sphere shows MinDistance.
+  </Step>
+</Steps>
+
+## Code Example
+
+```csharp
+using UdonSharp;
+using UnityEngine;
+using VRC.SDKBase;
+using VRC.Udon;
+
+namespace valenvrc.Common
+{
+    [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
+    public class DistanceAnimatorTrigger : UdonSharpBehaviour
+    {
+        [SerializeField, Tooltip("At this distance or more the parameter value is 0.0")] 
+        float MinDistance = 5f;
+        
+        [SerializeField, Tooltip("At this distance or less the parameter value is 1.0")] 
+        float MaxDistance = 1f;
+        
+        [SerializeField] Animator TargetAnimator;
+        [SerializeField] string ParameterName = "DistanceParam";
+        [SerializeField] Transform TargetTransform;
+
+        int _paramHash;
+        VRCPlayerApi localPlayer;
+
+        void Start()
+        {
+            if(TargetAnimator == null || TargetTransform == null || string.IsNullOrEmpty(ParameterName))
+            {
+                Debug.LogError("[DistanceAnimatorTrigger] TargetAnimator and TargetTransform must be assigned.");
+                this.enabled = false;
+                return;
+            }
+            localPlayer = Networking.LocalPlayer;
+            _paramHash = Animator.StringToHash(ParameterName);
+        }
+
+        void LateUpdate()
+        {
+            float distance = Vector3.Distance(TargetTransform.position, localPlayer.GetPosition());
+            float paramValue = Mathf.InverseLerp(MinDistance, MaxDistance, distance);
+            TargetAnimator.SetFloat(_paramHash, paramValue);
+        }
+
+        void OnDrawGizmos()
+        {
+            if (TargetTransform == null) return;
+
+            Gizmos.color = Color.green;
+            Gizmos.DrawWireSphere(TargetTransform.position, MaxDistance);
+
+            Gizmos.color = Color.red;
+            Gizmos.DrawWireSphere(TargetTransform.position, MinDistance);
+        }
+    }
+}
+```
+
+## Gizmo Visualization
+
+The component draws helpful gizmos in the Scene view:
+
+- **Green wire sphere**: Shows the `MaxDistance` (full intensity range)
+- **Red wire sphere**: Shows the `MinDistance` (zero intensity range)
+
+This makes it easy to visualize and adjust the distance ranges in the editor.
+
+## Notes
+
+<Note>
+  The component uses `LateUpdate()` instead of `Update()` to ensure it runs after all other updates, providing the most accurate player position data.
+</Note>
+
+<Warning>
+  This component uses `BehaviourSyncMode.None` and tracks the **local player only**. Each player independently calculates their own distance, making it perfect for per-player reactive animations.
+</Warning>
+
+<Tip>
+  Use this with blend trees in your Animator to create smooth transitions based on distance. For example, a creature could have idle → alert → aggressive states that blend based on player proximity.
+</Tip>
+
+<Info>
+  The component disables itself if required fields are not assigned, preventing continuous error spam in Update loops.
+</Info>
+
+## Performance Considerations
+
+- The distance calculation runs every frame in `LateUpdate()`
+- Uses `Vector3.Distance` which involves a square root calculation
+- For multiple distance triggers, consider using squared distance if comparing thresholds
+- The parameter hash is cached in `Start()` for optimal performance
+
+## Error Handling
+
+The component performs validation in `Start()` and will:
+- Log an error if `TargetAnimator`, `TargetTransform`, or `ParameterName` are not set
+- Disable itself (`this.enabled = false`) to prevent errors in `LateUpdate()`
+
+This prevents continuous error spam and performance issues.

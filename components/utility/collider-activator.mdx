@@ -1,0 +1,105 @@
+---
+title: ColliderActivator
+description: Automatically enables or disables colliders when the GameObject is enabled or disabled
+---
+
+## Overview
+
+The **ColliderActivator** component provides a simple way to control multiple colliders based on a GameObject's active state. When the GameObject is enabled, all assigned colliders are enabled. When disabled, all assigned colliders are disabled. This is useful for managing collision detection in dynamic scenes.
+
+<Info>
+This component is perfect for optimization scenarios where you want to disable physics collisions when objects are hidden or inactive.
+</Info>
+
+## Parameters
+
+<ParamField path="colliders" type="Collider[]">
+  Array of Collider components to control. These colliders will be enabled/disabled in sync with this GameObject's active state.
+</ParamField>
+
+## Usage
+
+<Steps>
+  <Step title="Add the Component">
+    Add the **ColliderActivator** component to any GameObject you want to use as a controller.
+  </Step>
+  
+  <Step title="Assign Colliders">
+    Set the size of the `colliders` array and assign all the Collider components you want to control. These can be on the same GameObject or on different GameObjects.
+  </Step>
+  
+  <Step title="Control GameObject State">
+    Enable or disable the GameObject (or use other scripts to control it). The assigned colliders will automatically mirror this state.
+  </Step>
+</Steps>
+
+## Methods
+
+### OnEnable()
+
+```csharp
+void OnEnable()
+```
+
+Automatically called by Unity when the GameObject becomes active. Enables all assigned colliders that are not null.
+
+### OnDisable()
+
+```csharp
+void OnDisable()
+```
+
+Automatically called by Unity when the GameObject becomes inactive. Disables all assigned colliders that are not null.
+
+<Note>
+Null colliders in the array are safely ignored, so you don't need to worry about removing empty slots.
+</Note>
+
+## Code Example
+
+```csharp
+using UdonSharp;
+using UnityEngine;
+
+namespace valenvrc.Common{
+    [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
+    public class ColliderActivator : UdonSharpBehaviour
+    {
+        [SerializeField] Collider[] colliders;
+
+        void OnEnable(){
+            foreach(Collider collider in colliders){
+                if(collider != null)
+                    collider.enabled = true;
+            }
+        }
+
+        void OnDisable() {
+            foreach(Collider collider in colliders){
+                if(collider != null)
+                    collider.enabled = false;
+            }
+        }
+    }
+}
+```
+
+## Common Use Cases
+
+- Disabling collision detection for hidden objects to improve performance
+- Coordinating multiple colliders that should activate/deactivate together
+- Creating toggleable collision zones for gameplay mechanics
+- Managing trigger zones that should only be active during certain game states
+- Optimizing physics calculations by disabling unnecessary colliders
+
+<Tip>
+Use this component to batch-control colliders across multiple GameObjects from a single control point, making your scene management cleaner and more efficient.
+</Tip>
+
+<Warning>
+Be careful when disabling colliders on objects with Rigidbody components, as this may affect physics simulation behavior.
+</Warning>
+
+## Performance Benefits
+
+Disabling colliders when they're not needed can significantly improve performance, especially in worlds with many collision objects. This component makes it easy to implement this optimization pattern without writing custom code.

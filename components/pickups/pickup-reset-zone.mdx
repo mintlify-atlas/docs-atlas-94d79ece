@@ -1,0 +1,180 @@
+---
+title: PickUpResetZone
+description: Automatically drops and respawns pickups when players leave a trigger zone
+---
+
+## Overview
+
+The `PickUpResetZone` component creates a trigger area that automatically drops and respawns VRChat pickups when a player exits the zone. This is useful for creating boundaries around play areas, preventing players from taking objects outside designated zones, or resetting objects when they're removed from specific areas.
+
+<Warning>
+This component requires a BoxCollider component. It will be automatically added if not present.
+</Warning>
+
+## Parameters
+
+<ResponseField name="objects" type="VRCObjectSync[]">
+  An optional array of VRCObjectSync components. If this array is not empty, only the pickups in this list will be dropped and respawned when leaving the trigger. If empty, ALL pickups will be affected.
+  
+  <Info>
+  Tooltip: "If not empty, only the objects in this list will be respawned upon leaving the trigger area."
+  </Info>
+</ResponseField>
+
+## Usage
+
+<Steps>
+  <Step title="Create Trigger Zone">
+    Create a GameObject that will define your reset zone boundary.
+  </Step>
+  
+  <Step title="Add PickUpResetZone Component">
+    Add the `PickUpResetZone` component to the GameObject. A BoxCollider will be automatically added if one doesn't exist.
+  </Step>
+  
+  <Step title="Configure Collider">
+    Set the BoxCollider to "Is Trigger" and adjust its size to cover your desired zone area.
+  </Step>
+  
+  <Step title="Assign Objects (Optional)">
+    If you only want specific pickups to be affected:
+    - Set the `Objects` array size to the number of pickups you want to track
+    - Assign the VRCObjectSync component from each pickup GameObject to the array
+    
+    If you want ALL pickups to be affected, leave the array empty.
+  </Step>
+</Steps>
+
+## How It Works
+
+1. When a player exits the trigger zone, the component checks both their left and right hands for held pickups
+2. If a pickup is found and matches the filter criteria (or if no filter is set), the component:
+   - Forces the player to drop the pickup
+   - Calls the Respawn method on the pickup's VRCObjectSync component
+3. The pickup returns to its original spawn position
+
+<Note>
+This component only affects the local player. Each player's client runs the check independently.
+</Note>
+
+## Example Scenarios
+
+### Scenario 1: Game Area Boundary
+
+Create a boundary around a pool table or mini-game area to prevent players from walking away with game pieces:
+
+1. Create a large cube around your game area
+2. Add `PickUpResetZone` component
+3. Leave the `Objects` array empty to affect all pickups
+4. When players try to leave with pool balls, they're automatically returned to the table
+
+### Scenario 2: Specific Object Protection
+
+Protect only certain valuable or important objects:
+
+1. Create a zone around your play area
+2. Add `PickUpResetZone` component
+3. Add only the important pickups to the `Objects` array
+4. Other pickups can be freely taken outside the zone
+
+<Tip>
+Make the trigger zone slightly larger than your visual play area to give players a small buffer before objects are reset.
+</Tip>
+
+## Source Code
+
+```csharp PickUpResetZone.cs
+using UdonSharp;
+using UnityEngine;
+using VRC.SDK3.Components;
+using VRC.SDKBase;
+
+[RequireComponent(typeof(BoxCollider))]
+[UdonBehaviourSyncMode(BehaviourSyncMode.None)]
+public class PickUpResetZone : UdonSharpBehaviour
+{
+    [SerializeField,Tooltip("If not empty, only the objects in this list will be respawned upon leaving the trigger area.")]
+    VRCObjectSync[] objects;
+
+    public override void OnPlayerTriggerExit(VRCPlayerApi player){
+        if (player.isLocal){
+            //Get the pickup on the players right hand
+            VRC_Pickup pickup = Networking.LocalPlayer.GetPickupInHand(VRC_Pickup.PickupHand.Right);
+            if (pickup != null){
+                //check if the pickup is in the list of objects, if the list is not empty
+                if(CheckInList(pickup)){
+                    TryDropAndRespawn(pickup);
+                }  
+            }
+            //Get the pickup on the players left hand
+            pickup = Networking.LocalPlayer.GetPickupInHand(VRC_Pickup.PickupHand.Left);
+            if (pickup != null){
+                //check if the pickup is in the list of objects, if the list is not empty
+                if(CheckInList(pickup)){
+                    TryDropAndRespawn(pickup);
+                }
+            }
+        }
+    }
+
+    bool CheckInList(VRC_Pickup pickup){
+        if(objects.Length > 0){
+            foreach(VRCObjectSync obj in objects)
+                return true;
+            return false;
+        }
+        return true;
+    }
+
+    void TryDropAndRespawn(VRC_Pickup pickup){
+        pickup.Drop();
+        VRCObjectSync objSync = pickup.gameObject.GetComponent<VRCObjectSync>();
+        if(objSync != null){
+            objSync.Respawn();
+        }
+    }
+}
+```
+
+## Methods
+
+### OnPlayerTriggerExit
+
+```csharp
+public override void OnPlayerTriggerExit(VRCPlayerApi player)
+```
+
+Automatically called by VRChat when a player exits the trigger zone. Checks both hands for pickups and handles dropping/respawning them if they match the filter criteria.
+
+**Parameters:**
+- `player` - The VRCPlayerApi of the player exiting the trigger
+
+### CheckInList
+
+```csharp
+bool CheckInList(VRC_Pickup pickup)
+```
+
+Private method that determines if a pickup should be affected based on the objects filter array.
+
+**Parameters:**
+- `pickup` - The VRC_Pickup component to check
+
+**Returns:**
+- `true` if the pickup should be respawned (either it's in the list or the list is empty)
+- `false` if the pickup should be ignored
+
+### TryDropAndRespawn
+
+```csharp
+void TryDropAndRespawn(VRC_Pickup pickup)
+```
+
+Private method that drops the pickup and calls Respawn on its VRCObjectSync component if it exists.
+
+**Parameters:**
+- `pickup` - The VRC_Pickup component to drop and respawn
+
+<Info>
+Pickups must have a VRCObjectSync component to be respawned. If a pickup only has VRC_Pickup without VRCObjectSync, it will be dropped but not respawned.
+</Info>

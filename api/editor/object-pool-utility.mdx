@@ -1,0 +1,146 @@
+---
+title: ObjectPoolUtility
+description: Custom editor inspector for VRCObjectPool that adds a button to automatically fill the pool with all child objects.
+---
+
+## Overview
+
+`ObjectPoolUtility` is a custom Unity editor script that extends the inspector for VRChat's `VRCObjectPool` component. It provides a convenient button to automatically populate the object pool with all child GameObjects, streamlining the setup process for object pooling in VRChat worlds.
+
+This editor utility is part of the `valenvrc.Common.Editor.Utilities` namespace and requires the VRChat SDK.
+
+## What It Extends
+
+This custom editor extends the inspector for:
+- **Target Component:** `VRCObjectPool` (VRC.SDK3.Components)
+- **Inspector Enhancement:** Adds a button below the default inspector
+
+## Features
+
+### Custom Inspector Button
+
+When you select a GameObject with a `VRCObjectPool` component, the inspector will display:
+
+1. All default `VRCObjectPool` properties
+2. A button labeled **"Fill Object Pool With All Childs"**
+
+### Context Menu
+
+The utility also adds a context menu item:
+- Right-click on the `VRCObjectPool` component
+- Select **"Fill Object Pool With All Childs"** from the menu
+
+## How It Works
+
+The `FillObjectPoolWithAllChilds` method:
+
+1. Gets the `VRCObjectPool` component from the selected GameObject
+2. Counts the existing pool size and the number of child objects
+3. Creates a new array combining existing pool objects and all children
+4. Adds each child GameObject to the new pool array
+5. Assigns the new array to the `VRCObjectPool.Pool` property
+
+**Important Notes:**
+- Preserves existing objects in the pool
+- Adds all child objects to the end of the pool array
+- Logs an error if no `VRCObjectPool` component is found
+
+## Usage Instructions
+
+### Method 1: Inspector Button
+
+1. In your Unity hierarchy, create or select a GameObject with a `VRCObjectPool` component
+2. Add child GameObjects that you want to include in the pool
+3. In the Inspector, scroll down to find the **"Fill Object Pool With All Childs"** button
+4. Click the button to automatically populate the pool
+
+### Method 2: Context Menu
+
+1. In your Unity hierarchy, create or select a GameObject with a `VRCObjectPool` component
+2. Add child GameObjects that you want to include in the pool
+3. Right-click on the `VRCObjectPool` component in the Inspector
+4. Select **"Fill Object Pool With All Childs"** from the context menu
+
+## Example Scenario
+
+```
+PoolManager (GameObject)
+├── VRCObjectPool (Component)
+├── Projectile_01 (Child GameObject)
+├── Projectile_02 (Child GameObject)
+├── Projectile_03 (Child GameObject)
+├── Projectile_04 (Child GameObject)
+└── Projectile_05 (Child GameObject)
+```
+
+**Before using the utility:**
+- VRCObjectPool.Pool = empty or has some manually assigned objects
+
+**After clicking "Fill Object Pool With All Childs":**
+- VRCObjectPool.Pool = [existing objects..., Projectile_01, Projectile_02, Projectile_03, Projectile_04, Projectile_05]
+
+## Code Reference
+
+### Inspector GUI
+
+```csharp
+public override void OnInspectorGUI()
+{
+    DrawDefaultInspector();
+    if (GUILayout.Button("Fill Object Pool With All Childs"))
+    {
+        FillObjectPoolWithAllChilds();
+    }
+}
+```
+
+The button appears below all standard VRCObjectPool fields.
+
+### Fill Logic
+
+```csharp
+void FillObjectPoolWithAllChilds()
+{
+    VRCObjectPool myComponent = (VRCObjectPool)target;
+    GameObject go = myComponent.gameObject;
+
+    VRCObjectPool objectPool = go.GetComponent<VRCObjectPool>();
+    if (objectPool == null)
+    {
+        Debug.LogError("No ObjectPool component found on the selected gameobject");
+        return;
+    }
+
+    GameObject[] newPool = new GameObject[objectPool.Pool.Length + go.transform.childCount];
+    for (int i = objectPool.Pool.Length; i < newPool.Length; i++)
+    {
+        GameObject obj = go.transform.GetChild(i - objectPool.Pool.Length).gameObject;
+        if(obj == null)
+        {
+            return;
+        }
+        newPool[i] = obj;
+    }
+    objectPool.Pool = newPool;
+}
+```
+
+## Best Practices
+
+1. **Organize Your Hierarchy:** Keep pooled objects as direct children of the pool GameObject for easy management
+
+2. **Use Prefabs:** Create prefab variants of your pooled objects to maintain consistency
+
+3. **Test Pool Size:** Verify the pool size after using the utility to ensure all objects were added correctly
+
+4. **Combine with Manual Setup:** The utility preserves existing pool objects, so you can combine manual and automatic population
+
+5. **Check Console:** Watch for the error message if the component is missing
+
+## Common Use Cases
+
+- **Projectile Systems:** Quickly set up pools for bullets, arrows, or other projectiles
+- **Particle Systems:** Pool visual effects and particle emitters
+- **Spawnable Objects:** Set up pools for items, pickups, or interactive objects
+- **NPC/Enemy Pools:** Manage spawned characters or creatures
+- **UI Elements:** Pool frequently shown/hidden UI components

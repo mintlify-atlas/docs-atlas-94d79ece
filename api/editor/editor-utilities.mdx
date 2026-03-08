@@ -1,0 +1,361 @@
+---
+title: EditorUtilities
+description: Static utility functions for Unity Editor extensions, including custom dialogs and reorderable list helpers.
+---
+
+## Overview
+
+`EditorUtilities` is a static utility class that provides helper functions for creating custom Unity Editor interfaces. It includes functionality for displaying custom dialogs with images and creating reorderable lists for paired array properties.
+
+This class is part of the `valenvrc.Common.Editor.Utilities` namespace and is designed to simplify common editor GUI tasks.
+
+## Features
+
+### CustomDialog Class
+
+A nested `EditorWindow` class for displaying modal dialogs with custom messages and images.
+
+### CreateReorderableList Method
+
+Creates a synchronized reorderable list for two related serialized properties.
+
+### DrawDefaultInspector Method
+
+Draws a default inspector while filtering out script and editor data fields.
+
+---
+
+## CustomDialog
+
+Displays a modal dialog window with a title, message, optional image, and an OK button.
+
+### ShowDialog
+
+```csharp
+public static void ShowDialog(string title, string msg, Texture2D img)
+```
+
+<ParamField path="title" type="string">
+  The title of the dialog window.
+</ParamField>
+
+<ParamField path="msg" type="string">
+  The message to display. Supports rich text formatting.
+</ParamField>
+
+<ParamField path="img" type="Texture2D">
+  Optional image to display on the left side of the dialog (128x128 pixels). Can be null.
+</ParamField>
+
+**Window Specifications:**
+- Size: 500x200 pixels (fixed)
+- Position: Centered on screen
+- Modal: Blocks interaction with other editor windows
+- Image display: 128x128 pixels on the left
+- Message: Word-wrapped with rich text support
+
+**Example:**
+
+```csharp
+using valenvrc.Common.Editor.Utilities;
+using UnityEditor;
+using UnityEngine;
+
+public class MyCustomEditor : Editor
+{
+    [MenuItem("Tools/Show Custom Dialog")]
+    public static void ShowExampleDialog()
+    {
+        Texture2D icon = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Icons/info.png");
+        
+        string message = "<b>Operation Complete!</b>\n\n" +
+                        "Your world has been successfully configured.\n" +
+                        "<color=green>All systems ready.</color>";
+        
+        EditorUtilities.CustomDialog.ShowDialog(
+            "Success",
+            message,
+            icon
+        );
+    }
+    
+    // Show dialog from editor script
+    public override void OnInspectorGUI()
+    {
+        DrawDefaultInspector();
+        
+        if (GUILayout.Button("Show Help"))
+        {
+            EditorUtilities.CustomDialog.ShowDialog(
+                "Help Information",
+                "Click the <b>Build</b> button to compile your project.\n\n" +
+                "For more information, visit the documentation.",
+                null // No icon
+            );
+        }
+    }
+}
+```
+
+---
+
+## CreateReorderableList
+
+Creates a `ReorderableList` that synchronizes two serialized array properties, displaying them side-by-side in each row.
+
+```csharp
+public static ReorderableList CreateReorderableList(
+    SerializedObject serializedObject,
+    SerializedProperty firstProperty,
+    SerializedProperty secondProperty,
+    string firstLabelName = "First:",
+    string firstTooltip = "",
+    string secondLabelName = "Second:",
+    string secondTooltip = "",
+    string header = "Reorderable List")
+```
+
+<ParamField path="serializedObject" type="SerializedObject" required>
+  The serialized object containing the properties.
+</ParamField>
+
+<ParamField path="firstProperty" type="SerializedProperty" required>
+  The first serialized array property to display.
+</ParamField>
+
+<ParamField path="secondProperty" type="SerializedProperty" required>
+  The second serialized array property to display (must have the same length).
+</ParamField>
+
+<ParamField path="firstLabelName" type="string" default="First:">
+  Label for the first property column.
+</ParamField>
+
+<ParamField path="firstTooltip" type="string" default="">
+  Tooltip text for the first property label.
+</ParamField>
+
+<ParamField path="secondLabelName" type="string" default="Second:">
+  Label for the second property column.
+</ParamField>
+
+<ParamField path="secondTooltip" type="string" default="">
+  Tooltip text for the second property label.
+</ParamField>
+
+<ParamField path="header" type="string" default="Reorderable List">
+  Header text displayed at the top of the list.
+</ParamField>
+
+**Returns:** A configured `ReorderableList` instance, or `null` if any required parameter is null.
+
+**Features:**
+- Synchronized add/remove operations on both arrays
+- Reordering support for both arrays simultaneously
+- Side-by-side property display (50/50 split)
+- Automatic bounds checking
+- Customizable labels and tooltips
+
+**Example:**
+
+```csharp
+using valenvrc.Common.Editor.Utilities;
+using UnityEditor;
+using UnityEditorInternal;
+using UnityEngine;
+
+[CustomEditor(typeof(GestureMapper))]
+public class GestureMapperEditor : Editor
+{
+    private ReorderableList gestureList;
+    
+    void OnEnable()
+    {
+        SerializedProperty keysProperty = serializedObject.FindProperty("gestureKeys");
+        SerializedProperty actionsProperty = serializedObject.FindProperty("gestureActions");
+        
+        gestureList = EditorUtilities.CreateReorderableList(
+            serializedObject,
+            keysProperty,
+            actionsProperty,
+            firstLabelName: "Key:",
+            firstTooltip: "The key code for this gesture",
+            secondLabelName: "Action:",
+            secondTooltip: "The action to perform",
+            header: "Gesture Mappings"
+        );
+    }
+    
+    public override void OnInspectorGUI()
+    {
+        serializedObject.Update();
+        
+        // Draw other properties
+        EditorGUILayout.PropertyField(serializedObject.FindProperty("enabled"));
+        
+        // Draw the reorderable list
+        if (gestureList != null)
+        {
+            gestureList.DoLayoutList();
+        }
+        
+        serializedObject.ApplyModifiedProperties();
+    }
+}
+```
+
+**Example Script Structure:**
+
+```csharp
+using UdonSharp;
+using UnityEngine;
+
+public class GestureMapper : UdonSharpBehaviour
+{
+    public KeyCode[] gestureKeys;      // First array
+    public string[] gestureActions;    // Second array
+    
+    // Arrays will be kept in sync by the reorderable list
+}
+```
+
+---
+
+## DrawDefaultInspector
+
+Draws all serialized properties except for the script reference and editor data fields.
+
+```csharp
+public static void DrawDefaultInspector(SerializedObject serializedObject)
+```
+
+<ParamField path="serializedObject" type="SerializedObject" required>
+  The serialized object to draw properties for.
+</ParamField>
+
+**Filtered Fields:**
+- `m_Script` - The script reference field
+- `m_EditorData` - Internal Unity editor data
+
+**Example:**
+
+```csharp
+using valenvrc.Common.Editor.Utilities;
+using UnityEditor;
+using UnityEngine;
+
+[CustomEditor(typeof(MyCustomBehaviour))]
+public class MyCustomBehaviourEditor : Editor
+{
+    public override void OnInspectorGUI()
+    {
+        serializedObject.Update();
+        
+        // Draw custom header
+        EditorGUILayout.HelpBox("Custom Behaviour Settings", MessageType.Info);
+        
+        // Draw all properties except script reference
+        EditorUtilities.DrawDefaultInspector(serializedObject);
+        
+        // Draw custom footer
+        if (GUILayout.Button("Reset to Defaults"))
+        {
+            // Reset logic
+        }
+        
+        serializedObject.ApplyModifiedProperties();
+    }
+}
+```
+
+---
+
+## Complete Example: Custom Editor with All Features
+
+```csharp
+using valenvrc.Common.Editor.Utilities;
+using UnityEditor;
+using UnityEditorInternal;
+using UnityEngine;
+
+public class ItemDatabase : MonoBehaviour
+{
+    public string[] itemNames;
+    public int[] itemPrices;
+}
+
+[CustomEditor(typeof(ItemDatabase))]
+public class ItemDatabaseEditor : Editor
+{
+    private ReorderableList itemList;
+    
+    void OnEnable()
+    {
+        SerializedProperty namesProperty = serializedObject.FindProperty("itemNames");
+        SerializedProperty pricesProperty = serializedObject.FindProperty("itemPrices");
+        
+        itemList = EditorUtilities.CreateReorderableList(
+            serializedObject,
+            namesProperty,
+            pricesProperty,
+            firstLabelName: "Item:",
+            firstTooltip: "Name of the item",
+            secondLabelName: "Price:",
+            secondTooltip: "Cost in currency",
+            header: "Item Database"
+        );
+    }
+    
+    public override void OnInspectorGUI()
+    {
+        serializedObject.Update();
+        
+        EditorGUILayout.LabelField("Item Database Editor", EditorStyles.boldLabel);
+        EditorGUILayout.Space();
+        
+        // Draw the reorderable list
+        if (itemList != null)
+        {
+            itemList.DoLayoutList();
+        }
+        
+        EditorGUILayout.Space();
+        
+        // Add validation button
+        if (GUILayout.Button("Validate Database"))
+        {
+            ItemDatabase db = (ItemDatabase)target;
+            if (db.itemNames.Length != db.itemPrices.Length)
+            {
+                EditorUtilities.CustomDialog.ShowDialog(
+                    "Validation Error",
+                    "<color=red><b>Error:</b></color>\n\n" +
+                    "Item names and prices arrays have different lengths!\n\n" +
+                    $"Names: {db.itemNames.Length}\n" +
+                    $"Prices: {db.itemPrices.Length}",
+                    null
+                );
+            }
+            else
+            {
+                EditorUtilities.CustomDialog.ShowDialog(
+                    "Validation Success",
+                    "<color=green><b>Success!</b></color>\n\n" +
+                    $"Database contains {db.itemNames.Length} valid items.",
+                    null
+                );
+            }
+        }
+        
+        serializedObject.ApplyModifiedProperties();
+    }
+}
+```
+
+## Best Practices
+
+1. **Null Checks:** Always check if `CreateReorderableList` returns null before using the list
+2. **SerializedObject Lifecycle:** Always call `Update()` before and `ApplyModifiedProperties()` after modifying properties
+3. **Rich Text in Dialogs:** Use Unity's rich text tags for better formatting in CustomDialog messages
+4. **Array Synchronization:** Ensure paired arrays remain synchronized when using CreateReorderableList
+5. **Tooltips:** Provide helpful tooltips for better user experience in reorderable lists

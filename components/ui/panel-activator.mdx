@@ -1,0 +1,163 @@
+---
+title: PanelActivator
+description: Automatically enables or disables a collection of UI elements based on the GameObject's active state.
+---
+
+## Overview
+
+The `PanelActivator` component manages the `interactable` state of multiple UI Selectable components (Buttons, Toggles, Sliders, etc.) based on whether its GameObject is enabled or disabled. When the GameObject is enabled, all UI elements in the collection become interactable. When disabled, they all become non-interactable. This is perfect for managing UI panels where you want all controls to be disabled when the panel is hidden.
+
+<Info>
+This component uses Unity's `OnEnable` and `OnDisable` lifecycle methods, so it responds automatically to GameObject activation without requiring manual method calls.
+</Info>
+
+## Parameters
+
+<ParamField path="collection" type="Selectable[]" required>
+  An array of UI Selectable components (Buttons, Toggles, Sliders, Dropdowns, etc.) that will be controlled by this component. All elements in the array will have their `interactable` property synchronized with the GameObject's active state.
+</ParamField>
+
+## Behavior
+
+### OnEnable
+
+When the GameObject is enabled (activated), the component:
+- Iterates through all Selectables in the collection
+- Sets each Selectable's `interactable` property to `true`
+- Skips any null references safely
+
+### OnDisable
+
+When the GameObject is disabled (deactivated), the component:
+- Iterates through all Selectables in the collection
+- Sets each Selectable's `interactable` property to `false`
+- Skips any null references safely
+
+<Note>
+Null references in the collection array are handled gracefully and won't cause errors. This allows you to safely remove objects without breaking the component.
+</Note>
+
+## Usage
+
+<Steps>
+  <Step title="Create a Parent Panel">
+    Create a GameObject that will serve as your panel container. This could be a Canvas, Panel, or any GameObject that will be enabled/disabled.
+  </Step>
+  
+  <Step title="Add the Component">
+    Add the `PanelActivator` component to the parent panel GameObject.
+  </Step>
+  
+  <Step title="Populate the Collection">
+    In the Inspector, set the size of the `collection` array and drag in all the UI Selectable components that should be controlled by this panel's state.
+  </Step>
+  
+  <Step title="Test the Behavior">
+    Toggle the GameObject's active state in the Inspector or through code. Observe that all UI elements in the collection become interactable/non-interactable accordingly.
+  </Step>
+</Steps>
+
+<Tip>
+You can include Selectables from child GameObjects or even from completely different parts of the UI hierarchy. They don't need to be direct children of the PanelActivator GameObject.
+</Tip>
+
+## Common Use Cases
+
+### Settings Panel
+
+Use `PanelActivator` on a settings panel to automatically disable all setting buttons and sliders when the panel is closed:
+
+1. Add PanelActivator to the Settings Panel GameObject
+2. Add all buttons, sliders, and toggles in the settings menu to the collection
+3. When the panel is hidden, all controls are automatically disabled
+4. When the panel is shown, all controls become interactable
+
+### Tab System
+
+Manage multiple tab panels where only one should be interactable at a time:
+
+1. Each tab panel has a PanelActivator component
+2. Each PanelActivator manages its tab's buttons and controls
+3. When switching tabs, the previous panel is disabled (making its controls non-interactable)
+4. The new panel is enabled (making its controls interactable)
+
+### Modal Dialogs
+
+Create modal dialogs that disable background UI:
+
+1. Add PanelActivator to your main UI container
+2. Include all main menu buttons in the collection
+3. When a modal dialog opens, disable the main UI container
+4. All main menu buttons become non-interactable while the modal is open
+
+### Permission-Based UI
+
+Combine with other scripts to enable/disable UI based on player permissions:
+
+1. Use PanelActivator to manage admin controls
+2. Other scripts can enable/disable the PanelActivator's GameObject
+3. All admin buttons are automatically managed
+
+## Code Reference
+
+```csharp
+using UdonSharp;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace valenvrc.Common{
+    [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
+    public class PanelActivator : UdonSharpBehaviour
+    {
+        [SerializeField] Selectable[] collection;
+
+        void OnEnable(){
+            foreach (Selectable selectable in collection){
+                if (selectable != null)
+                    selectable.interactable = true;
+            }
+        }
+
+        void OnDisable(){
+            foreach (Selectable selectable in collection){
+                if (selectable != null)
+                    selectable.interactable = false;
+            }
+        }
+    }
+}
+```
+
+## Advanced Tips
+
+<Tip>
+**Nested Panels**: You can nest multiple PanelActivators. Each will manage its own collection independently, allowing for hierarchical UI control.
+</Tip>
+
+<Tip>
+**Performance**: The component only runs when the GameObject state changes (OnEnable/OnDisable), so there's minimal performance impact during normal operation.
+</Tip>
+
+<Warning>
+This component controls the `interactable` property, not the `enabled` or `gameObject.SetActive()` state. The UI elements remain visible but become greyed out and non-clickable when non-interactable.
+</Warning>
+
+## Troubleshooting
+
+### UI Elements Not Responding
+
+If your UI elements aren't changing state:
+- Verify that the collection array is populated in the Inspector
+- Check that the referenced objects are actually Selectable components
+- Ensure the PanelActivator's GameObject is being enabled/disabled correctly
+
+### Some Elements Not Updating
+
+If only some elements update:
+- Check for null references in the collection
+- Verify that all elements in the array are valid Selectable components
+- Make sure no other scripts are overriding the `interactable` state
+
+<Info>
+The component uses `BehaviourSyncMode.None`, meaning the interactable state is not synchronized across the network. Each player sees their own UI state.
+</Info>

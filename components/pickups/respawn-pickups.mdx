@@ -1,0 +1,162 @@
+---
+title: RespawnPickups
+description: Respawns multiple networked pickups to their original positions on command
+---
+
+## Overview
+
+The `RespawnPickups` component provides a way to reset multiple VRChat pickups to their original spawn positions simultaneously. This is useful for resetting game states, cleaning up after mini-games, or providing a "reset all" button for interactive experiences. Unlike LocalObjectRespawn, this component works with networked VRCObjectSync pickups and can optionally force-drop held items.
+
+<Note>
+This component takes ownership of objects before respawning them to ensure proper network synchronization.
+</Note>
+
+## Parameters
+
+<ResponseField name="objects" type="VRCObjectSync[]" required>
+  An array of VRCObjectSync components representing the pickups that will be respawned when the respawn method is triggered.
+</ResponseField>
+
+<ResponseField name="respawnHeldItems" type="bool" default="false">
+  Determines whether pickups that are currently being held by players should be dropped and respawned.
+  
+  - `true`: Held pickups will be forcibly dropped and then respawned
+  - `false`: Held pickups will be skipped and remain in the player's hand
+</ResponseField>
+
+## Usage
+
+<Steps>
+  <Step title="Create Reset Trigger">
+    Create a GameObject that will act as your respawn trigger (e.g., a button, UI element, or interact point).
+  </Step>
+  
+  <Step title="Add RespawnPickups Component">
+    Add the `RespawnPickups` component to your trigger GameObject.
+  </Step>
+  
+  <Step title="Assign Pickup Objects">
+    Set the size of the `Objects` array to match the number of pickups you want to control, then drag each pickup's VRCObjectSync component into the array.
+  </Step>
+  
+  <Step title="Configure Held Items Behavior">
+    Enable `Respawn Held Items` if you want to force-drop pickups that players are holding. Leave it disabled if held items should be skipped.
+  </Step>
+</Steps>
+
+## How It Works
+
+1. When triggered (via Interact or the `_RespawnPickups()` method), the component iterates through all assigned objects
+2. For each pickup:
+   - Checks if it's currently being held
+   - If held and `respawnHeldItems` is false, skips to the next object
+   - If held and `respawnHeldItems` is true, drops the pickup
+   - Takes ownership of the object if not already the owner
+   - Calls the VRCObjectSync Respawn method
+
+<Warning>
+Changing object ownership can have network implications. The local player becomes the owner of all respawned objects.
+</Warning>
+
+## Example Scenarios
+
+### Scenario 1: Mini-Game Reset
+
+You have a dart throwing game with multiple darts. Create a reset button that returns all darts to the starting table:
+
+1. Create a reset button with a collider
+2. Add `RespawnPickups` component
+3. Assign all dart VRCObjectSync components to the `Objects` array
+4. Enable `Respawn Held Items` so darts in players' hands are also reset
+5. Players can interact with the button to reset the game
+
+### Scenario 2: Gentle Cleanup
+
+You have collectible items scattered around. Create a cleanup system that doesn't interrupt players currently holding items:
+
+1. Create a cleanup trigger or timer-based UdonBehaviour
+2. Add `RespawnPickups` component
+3. Assign all collectible VRCObjectSync components
+4. Leave `Respawn Held Items` disabled
+5. Call `_RespawnPickups()` to clean up dropped items without affecting players
+
+<Tip>
+Combine this with a timer or custom event system to automatically clean up pickups at regular intervals without disrupting active players.
+</Tip>
+
+## Source Code
+
+```csharp RespawnPickups.cs
+using UdonSharp;
+using UnityEngine;
+using VRC.SDK3.Components;
+using VRC.SDKBase;
+
+namespace valenvrc.Common{
+    [UdonBehaviourSyncMode(BehaviourSyncMode.NoVariableSync)]
+    public class RespawnPickups : UdonSharpBehaviour
+    {
+        [SerializeField] VRCObjectSync[] objects;
+        [SerializeField] bool respawnHeldItems = false;
+
+        public void _RespawnPickups(){
+            foreach(VRCObjectSync obj in objects){
+                VRCPickup pickup = obj.GetComponent<VRCPickup>();
+                if(pickup != null && pickup.IsHeld){
+                    if(respawnHeldItems) pickup.Drop();
+                    else continue;
+                }
+                if(!Networking.IsOwner(obj.gameObject)){
+                    Networking.SetOwner(Networking.LocalPlayer, obj.gameObject);
+                }
+                obj.Respawn();
+            }
+        }
+
+        public override void Interact(){
+            _RespawnPickups();
+        }
+    }
+}
+```
+
+## Methods
+
+### Interact
+
+```csharp
+public override void Interact()
+```
+
+Called when a player interacts with the GameObject. Triggers the respawn operation for all assigned pickups.
+
+### _RespawnPickups
+
+```csharp
+public void _RespawnPickups()
+```
+
+Public method that respawns all assigned pickup objects. Can be called by other UdonBehaviours via `SendCustomEvent` or triggered through interaction.
+
+**Behavior:**
+- Iterates through all objects in the `objects` array
+- Checks if each pickup is currently held
+- Drops held items if `respawnHeldItems` is true, otherwise skips them
+- Takes ownership of objects before respawning
+- Calls `Respawn()` on each VRCObjectSync component
+
+<Info>
+This component uses `BehaviourSyncMode.NoVariableSync` since it doesn't sync any variables. The respawn happens through VRCObjectSync's built-in network synchronization.
+</Info>
+
+## Network Behavior
+
+The component handles network ownership automatically:
+
+1. Before respawning each object, it checks if the local player is the owner
+2. If not, it transfers ownership to the local player
+3. The VRCObjectSync component then handles synchronizing the respawn across all clients
+
+<Note>
+Only the player who triggers the respawn will take ownership of the objects. This is normal VRChat pickup behavior.
+</Note>

@@ -1,0 +1,162 @@
+---
+title: SyncedAnimatorToggle
+description: Toggles a boolean animator parameter with network synchronization across all players
+---
+
+## Overview
+
+The **SyncedAnimatorToggle** component provides network-synchronized toggling of boolean animator parameters. When any player toggles the parameter, all players in the instance see the same state change.
+
+This is ideal for shared interactive objects like light switches, doors, or any toggleable world element that should appear the same to everyone.
+
+## Parameters
+
+<ParamField path="anim" type="Animator" required>
+  The Animator component that contains the parameter you want to toggle. This must be assigned or the component will log an error on Start.
+</ParamField>
+
+<ParamField path="parameterName" type="string" required>
+  The name of the boolean parameter in the Animator controller. Must match exactly (case-sensitive).
+</ParamField>
+
+## Synced Variables
+
+<ParamField path="syncedState" type="bool">
+  **[UdonSynced]** The synchronized boolean state that is replicated across all players in the instance.
+</ParamField>
+
+## Public Methods
+
+### `_Toggle()`
+
+Toggles the animator parameter between true and false, taking ownership of the object and syncing the change to all players.
+
+```csharp
+public void _Toggle()
+```
+
+### `Interact()`
+
+Overrides the VRChat interact event. Automatically calls `_Toggle()` when a player interacts with the object.
+
+### `OnDeserialization()`
+
+Automatically called when synced data is received. Updates the animator parameter to match the synced state.
+
+## Usage
+
+<Steps>
+  <Step title="Add the component">
+    Add the **SyncedAnimatorToggle** component to any GameObject in your scene.
+  </Step>
+  
+  <Step title="Assign the Animator">
+    Drag the GameObject with an Animator component into the **anim** field. This can be the same GameObject or a different one.
+  </Step>
+  
+  <Step title="Set the parameter name">
+    Enter the exact name of the boolean parameter from your Animator controller in the **parameterName** field.
+  </Step>
+  
+  <Step title="Test in multiplayer">
+    Build and test with multiple players to see the synchronized state changes.
+  </Step>
+</Steps>
+
+## Code Example
+
+```csharp
+using UdonSharp;
+using UnityEngine;
+using VRC.SDKBase;
+
+namespace valenvrc.Common
+{
+    [UdonBehaviourSyncMode(BehaviourSyncMode.Manual)]
+    public class SyncedAnimatorToggle : UdonSharpBehaviour
+    {
+        [SerializeField] Animator anim;
+        [SerializeField] string parameterName;
+        int hash;
+        [UdonSynced] bool syncedState;
+
+        void Start()
+        {
+            if (anim == null)
+            {
+                Debug.LogError("AnimatorToggle: Animator component not found on " + gameObject.name);
+                return;
+            }
+            if (string.IsNullOrEmpty(parameterName))
+            {
+                Debug.LogError("AnimatorToggle: Parameter name is not set on " + gameObject.name);
+                return;
+            }
+            hash = Animator.StringToHash(parameterName);
+            OnDeserialization();
+        }
+
+        public void _Toggle()
+        {
+            Networking.SetOwner(Networking.LocalPlayer, gameObject);
+            syncedState = !syncedState;
+            OnDeserialization();
+        }
+
+        public override void OnDeserialization()
+        {
+            if(hash == 0) return; // Prevent issues if deserialization happens before Start
+            anim.SetBool(hash, syncedState);
+        }
+
+        public override void Interact()
+        {
+            _Toggle();
+        }
+    }
+}
+```
+
+## How It Works
+
+1. When `_Toggle()` is called, the component first takes ownership of the GameObject
+2. The `syncedState` variable is toggled
+3. `OnDeserialization()` is called locally to immediately update the animator
+4. VRChat's networking automatically sends the updated `syncedState` to all other players
+5. When other players receive the update, their `OnDeserialization()` is called, updating their animators
+
+## Notes
+
+<Note>
+  This component uses `BehaviourSyncMode.Manual`, which means you control when data is sent over the network. The component handles this automatically through VRChat's synced variable system.
+</Note>
+
+<Warning>
+  `OnDeserialization()` includes a safety check (`if(hash == 0) return;`) to prevent errors if deserialization happens before `Start()` completes. This can occur when late-joiners receive synced data immediately upon joining.
+</Warning>
+
+<Tip>
+  The component automatically calls `OnDeserialization()` in `Start()` to initialize the animator with the current synced state. This ensures late-joiners see the correct state when they join the instance.
+</Tip>
+
+<Info>
+  **Ownership Transfer**: The component automatically takes ownership when toggled using `Networking.SetOwner()`. This ensures the player toggling the switch has authority to modify the synced state.
+</Info>
+
+## Comparison with AnimatorToggle
+
+| Feature | AnimatorToggle | SyncedAnimatorToggle |
+|---------|---------------|----------------------|
+| Network Sync | No (local only) | Yes (synced to all players) |
+| Sync Mode | None | Manual |
+| Use Case | Per-player toggles | Shared world objects |
+| Performance | Slightly faster | Minimal network overhead |
+
+## Error Handling
+
+The component performs validation in `Start()` and will log errors if:
+- The Animator component is not assigned
+- The parameter name is null or empty
+
+Additional safety:
+- `OnDeserialization()` checks if `hash` is 0 before attempting to set animator parameters, preventing errors from early deserialization

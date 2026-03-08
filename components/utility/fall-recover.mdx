@@ -1,0 +1,150 @@
+---
+title: FallRecover
+description: Saves the player's last grounded position and provides a method to teleport them back if they fall
+---
+
+## Overview
+
+The **FallRecover** component continuously tracks the local player's last grounded position and rotation. It provides a recovery method that can be called to teleport the player back to their last safe position, preventing them from falling through the world or getting stuck in unintended areas.
+
+<Warning>
+This component only tracks and affects the local player. It does not sync position data across the network.
+</Warning>
+
+## Parameters
+
+This component has no serialized parameters - it works automatically once added to your scene.
+
+## Usage
+
+<Steps>
+  <Step title="Add the Component">
+    Add the **FallRecover** component to any GameObject in your scene. The GameObject itself doesn't need to be at any specific location.
+  </Step>
+  
+  <Step title="Component Auto-Starts">
+    The component automatically starts tracking the player's grounded positions when the world loads. No additional setup required.
+  </Step>
+  
+  <Step title="Call Recovery Method">
+    To teleport the player back to their last grounded position, call the `ReturnToLastPosition()` method from another Udon script or through an event trigger.
+  </Step>
+</Steps>
+
+## Methods
+
+### CustomLoop()
+
+```csharp
+public void CustomLoop()
+```
+
+Internal loop method that runs every 0.1 seconds. Checks if the player is grounded and saves their position and rotation when they are. This method is automatically started on component initialization.
+
+<Info>
+The position is checked 10 times per second (every 0.1 seconds), providing a good balance between accuracy and performance.
+</Info>
+
+### ReturnToLastPosition()
+
+```csharp
+public void ReturnToLastPosition()
+```
+
+Teleports the player back to their last known grounded position with a small upward and backward offset to prevent immediate re-falling. This is the main public method you'll call from other scripts.
+
+**Offsets Applied:**
+- **+0.1m upward** (Vector3.up * 0.1f)
+- **+0.1m backward** (Vector3.back * 0.1f)
+
+These offsets help ensure the player is placed safely above the ground and not at the exact edge where they might immediately fall again.
+
+## Code Example
+
+```csharp
+using UdonSharp;
+using UnityEngine;
+using VRC.SDKBase;
+
+namespace valenvrc.Common
+{
+    [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
+    public class FallRecover : UdonSharpBehaviour
+    {
+        VRCPlayerApi localPlayer;
+        Vector3 lastPosition;
+        Quaternion lastRotation;
+
+        void Start(){
+            localPlayer = Networking.LocalPlayer;
+            SendCustomEventDelayedSeconds(nameof(CustomLoop), 0.1f);
+        }
+
+        public void CustomLoop(){
+            if (localPlayer.IsPlayerGrounded()){
+                lastPosition = localPlayer.GetPosition();
+                lastRotation = localPlayer.GetRotation();
+            }
+            SendCustomEventDelayedSeconds(nameof(CustomLoop), 0.1f);
+        }
+
+        public void ReturnToLastPosition(){
+            // Teleport with slight offset to avoid falling through ground
+            localPlayer.TeleportTo(
+                lastPosition + Vector3.up * 0.1f + Vector3.back * 0.1f, 
+                lastRotation
+            );
+        }
+    }
+}
+```
+
+## Integration Example
+
+Here's how you might call the recovery method from another Udon script:
+
+```csharp
+using UdonSharp;
+using UnityEngine;
+
+public class FallDetector : UdonSharpBehaviour
+{
+    [SerializeField] FallRecover fallRecoverSystem;
+    [SerializeField] float fallThreshold = -50f;
+    
+    void Update()
+    {
+        if (transform.position.y < fallThreshold)
+        {
+            fallRecoverSystem.ReturnToLastPosition();
+        }
+    }
+}
+```
+
+## Common Use Cases
+
+- Preventing players from falling out of the world
+- Creating respawn systems for parkour or obstacle courses
+- Recovering from physics glitches or collision errors
+- Providing a safety net for experimental or user-generated content areas
+- Building "respawn" buttons or triggers that return players to safety
+
+<Tip>
+Combine this with a trigger zone below your world's playable area to automatically detect when players fall and return them to safety.
+</Tip>
+
+<Note>
+The component uses `IsPlayerGrounded()` to determine safe positions, which means positions where the player is standing on valid surfaces. Jumping or falling positions are not saved.
+</Note>
+
+## Technical Details
+
+- **Update Frequency**: 10 Hz (every 0.1 seconds)
+- **Network Sync**: None (local only)
+- **Position Offset**: +0.1m up, +0.1m back from last grounded position
+- **Rotation**: Preserves the player's rotation from when they were last grounded
+
+<Warning>
+If the player's last grounded position is itself dangerous (e.g., they stood briefly on a trap), they will be returned to that dangerous location. Consider combining this with manually placed spawn points for critical areas.
+</Warning>

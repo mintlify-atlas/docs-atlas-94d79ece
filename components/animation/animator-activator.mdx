@@ -1,0 +1,117 @@
+---
+title: AnimatorActivator
+description: Automatically sets an animator boolean parameter based on the GameObject's enabled state
+---
+
+## Overview
+
+The **AnimatorActivator** component automatically controls a boolean animator parameter based on whether its GameObject is enabled or disabled. When the GameObject is enabled, it sets the parameter to `true`; when disabled, it sets it to `false`.
+
+This is useful for animations that should play when an object becomes active, such as spawn effects, UI transitions, or conditional visual effects.
+
+## Parameters
+
+<ParamField path="anim" type="Animator" required>
+  The Animator component that contains the parameter you want to control. This must be assigned or the component will log an error on Start.
+</ParamField>
+
+<ParamField path="parameterName" type="string" required>
+  The name of the boolean parameter in the Animator controller. Must match exactly (case-sensitive).
+</ParamField>
+
+## Behavior
+
+The component automatically responds to Unity lifecycle events:
+
+- **OnEnable**: Sets the animator parameter to `true` when the GameObject is activated
+- **OnDisable**: Sets the animator parameter to `false` when the GameObject is deactivated
+
+## Usage
+
+<Steps>
+  <Step title="Add the component">
+    Add the **AnimatorActivator** component to the GameObject you want to monitor for enable/disable state.
+  </Step>
+  
+  <Step title="Assign the Animator">
+    Drag the GameObject with an Animator component into the **anim** field. This can be the same GameObject or a different one.
+  </Step>
+  
+  <Step title="Set the parameter name">
+    Enter the exact name of the boolean parameter from your Animator controller in the **parameterName** field.
+  </Step>
+  
+  <Step title="Control the GameObject">
+    Use `SetActive()` or other Udon scripts to enable/disable the GameObject. The animator parameter will update automatically.
+  </Step>
+</Steps>
+
+## Code Example
+
+```csharp
+using UdonSharp;
+using UnityEngine;
+
+namespace valenvrc.Common{
+    [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
+    public class AnimatorActivator : UdonSharpBehaviour
+    {
+        [SerializeField] Animator anim;
+        [SerializeField] string parameterName;
+        int hash;
+
+        void Start(){
+            if (anim == null){
+                Debug.LogError("AnimatorToggle: Animator component not found on " + gameObject.name);
+                return;
+            }
+            if (string.IsNullOrEmpty(parameterName)) {
+                Debug.LogError("AnimatorToggle: Parameter name is not set on " + gameObject.name);
+                return;
+            }
+            hash = Animator.StringToHash(parameterName);
+        }
+
+        void OnEnable(){
+            if(anim != null) anim.SetBool(hash, true);
+        }
+
+        void OnDisable(){
+            if(anim != null) anim.SetBool(hash, false);
+        }
+    }
+}
+```
+
+## Use Cases
+
+<Tip>
+  **Perfect for:**
+  - Spawn/despawn animations
+  - UI panel transitions
+  - Conditional visual effects
+  - Menu animations
+  - Object activation effects
+</Tip>
+
+## Notes
+
+<Note>
+  The parameter name is converted to a hash for performance during `Start()`. The `OnEnable` and `OnDisable` methods include null checks to prevent errors if called before `Start()` completes.
+</Note>
+
+<Warning>
+  This component uses `BehaviourSyncMode.None`, meaning the animator state is **local only**. Each player's client will independently control the parameter based on their local GameObject state.
+</Warning>
+
+<Info>
+  The component checks if the Animator is null in `OnEnable()` and `OnDisable()` as a safety measure, preventing errors if these events fire before `Start()` or if initialization failed.
+</Info>
+
+## Error Handling
+
+The component performs validation in `Start()` and will log errors if:
+- The Animator component is not assigned
+- The parameter name is null or empty
+
+When errors occur, the component's `hash` will remain 0, and the null checks in `OnEnable`/`OnDisable` will prevent further errors.
