@@ -1,0 +1,180 @@
+---
+title: GestureEditor
+description: Custom Unity Editor for the GestureInvoke component with conditional field visibility and improved workflow
+---
+
+## Overview
+
+**GestureEditor** is a custom inspector for the [GestureInvoke](/components/utility/gesture-invoke) component that provides a streamlined editing experience. It intelligently shows and hides fields based on the selected gesture type and action, reducing clutter and preventing configuration errors.
+
+This editor is part of the `valenvrc.Common.Editor.Custom` namespace and extends `UnityEditor.Editor`.
+
+## Features
+
+### Conditional Field Visibility
+
+The editor dynamically shows or hides fields based on your selections:
+
+- **Gesture Type Selection:** Shows relevant timing fields only for the selected gesture type
+- **Action-Based Fields:** Displays target object and position fields only when needed
+- **Smart Defaults:** Reduces visual clutter by hiding irrelevant options
+
+### UdonSharp Integration
+
+Integrates seamlessly with UdonSharpEditor, displaying the standard UdonSharp behavior header.
+
+## Field Organization
+
+The editor organizes fields into logical groups based on dependencies:
+
+### Always Visible
+- **RequireTriggerPressed:** Whether VR controller trigger press is required
+- **gestureType:** The type of gesture (key press, joystick, or timed gesture)
+- **gestureAction:** What action to perform (toggle, teleport, teleport self)
+
+### Conditionally Visible
+
+**For Joystick Gestures (gestureType > 0):**
+- **times:** Number of times the gesture must be performed
+- **gracePeriod:** Time window for completing the gesture (only for timed gestures)
+
+**For Key Gestures (gestureType = 0):**
+- **RespawnKey:** The keyboard key to use
+
+**For Object Actions (gestureAction = 0 or 1):**
+- **targetObject:** The GameObject to toggle or teleport
+
+**For Teleport Actions (gestureAction = 1):**
+- **targetPosition:** Where to teleport the object (current, origin, custom)
+
+**For Custom Position or Self Teleport:**
+- **tpoint:** The Transform defining the teleport destination
+
+**Always Available:**
+- **progressSlider:** Optional UI Slider to show gesture progress
+
+## Implementation Details
+
+The editor uses SerializedProperty to track field changes and applies conditional logic based on enum values:
+
+```csharp
+// Example: Show times field only for joystick gestures
+if(gestureTypeProperty.enumValueIndex > 0) 
+{
+    EditorGUILayout.PropertyField(timesProperty);
+    
+    // Show grace period only for timed gestures
+    if(gestureTypeProperty.enumValueIndex > 2)
+    {
+        EditorGUILayout.PropertyField(gracePeriodProperty);
+    }
+}
+```
+
+## Benefits
+
+### Improved User Experience
+- **Less Confusion:** Only relevant fields are visible
+- **Faster Setup:** Reduced scrolling and field hunting
+- **Error Prevention:** Can't accidentally configure incompatible settings
+
+### Better Workflow
+- **Logical Grouping:** Related fields appear together
+- **Visual Hierarchy:** Important fields remain prominent
+- **Context-Aware:** Interface adapts to your choices
+
+## Usage
+
+The custom editor is automatically applied when you select a GameObject with the GestureInvoke component. No manual setup required.
+
+<Steps>
+  <Step title="Add GestureInvoke component">
+    Add the GestureInvoke component to a GameObject in your scene.
+  </Step>
+  
+  <Step title="Select the GameObject">
+    Click on the GameObject in the hierarchy to view its Inspector.
+  </Step>
+  
+  <Step title="Configure with guided interface">
+    The custom editor will display only relevant fields based on your selections, guiding you through the configuration process.
+  </Step>
+</Steps>
+
+## Comparison: Default vs Custom Editor
+
+### Default Unity Inspector
+```
+✗ Shows all 11 fields at once
+✗ Displays incompatible field combinations
+✗ Requires manual validation
+✗ Cluttered interface
+```
+
+### GestureEditor
+```
+✓ Shows 4-7 fields based on context
+✓ Only displays valid field combinations
+✓ Prevents invalid configurations
+✓ Clean, focused interface
+```
+
+## Code Structure
+
+```csharp
+namespace valenvrc.Common.Editor.Custom
+{
+    [CustomEditor(typeof(GestureInvoke))]
+    public class GestureEditor : UnityEditor.Editor
+    {
+        // SerializedProperty fields for all component properties
+        SerializedProperty requireTriggerPressedProperty;
+        SerializedProperty gestureTypeProperty;
+        SerializedProperty gestureActionProperty;
+        // ... other properties
+        
+        void OnEnable()
+        {
+            // Initialize serialized properties
+        }
+        
+        public override void OnInspectorGUI()
+        {
+            // Draw UdonSharp header
+            UdonSharpGUI.DrawDefaultUdonSharpBehaviourHeader(target);
+            serializedObj.Update();
+            
+            // Draw fields with conditional visibility
+            EditorGUILayout.PropertyField(requireTriggerPressedProperty);
+            EditorGUILayout.PropertyField(gestureTypeProperty);
+            
+            // Show conditional fields based on selections
+            if (gestureTypeProperty.enumValueIndex > 0)
+            {
+                // Joystick gesture fields
+            }
+            else
+            {
+                // Key gesture fields
+            }
+            
+            // Apply property modifications
+            serializedObj.ApplyModifiedProperties();
+        }
+    }
+}
+```
+
+## Technical Details
+
+- **Namespace:** `valenvrc.Common.Editor.Custom`
+- **Inheritance:** `UnityEditor.Editor`
+- **Target Component:** `GestureInvoke`
+- **Dependencies:** UdonSharpEditor
+- **Source Location:** `Editor/CustomEditors/GestureEditor.cs`
+
+## See Also
+
+- [GestureInvoke Component](/components/utility/gesture-invoke) - The component this editor is designed for
+- [InvokeEditor](/api/editor/invoke-editor) - Similar custom editor for the Invoke component
+- [EditorUtilities](/api/editor/editor-utilities) - Helper utilities for creating custom editors

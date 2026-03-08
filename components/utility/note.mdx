@@ -1,0 +1,179 @@
+---
+title: Note
+description: Editor-only component for adding visible notes and instructions to GameObjects in the Unity Inspector
+---
+
+## Overview
+
+The **Note** component is an editor-only utility that allows you to attach visible notes, instructions, or reminders to GameObjects in your scene. These notes appear as help boxes in the Unity Inspector, making it easy to document your scene structure and provide guidance to team members or your future self.
+
+<Info>
+  This component only exists in the Unity Editor and is automatically stripped from builds. It has no runtime overhead.
+</Info>
+
+## Parameters
+
+<ParamField path="note" type="string">
+  The text content of your note. Supports multi-line text with line breaks.
+</ParamField>
+
+<ParamField path="noteType" type="MessageType">
+  The visual style of the note in the Inspector. Options:
+  - **Info** (default) - Blue info box
+  - **Warning** - Yellow warning box
+  - **Error** - Red error box
+  - **None** - Plain text box
+</ParamField>
+
+## Features
+
+- **Editable in Inspector:** Click "Edit" to modify the note, "Save" to lock it
+- **Visual Help Boxes:** Uses Unity's HelpBox styling for clear visibility
+- **Editor-Only:** No performance impact - completely removed from builds
+- **Custom Editor:** Clean, distraction-free interface
+
+## Usage
+
+<Steps>
+  <Step title="Add the component">
+    Add the **Note** component to any GameObject where you want to add documentation or instructions.
+  </Step>
+  
+  <Step title="Edit the note">
+    Click the **Edit** button in the Inspector to modify the note content and type.
+  </Step>
+  
+  <Step title="Write your note">
+    Enter your documentation, instructions, or reminders in the text area.
+  </Step>
+  
+  <Step title="Choose message type">
+    Select the appropriate **Message Type** (Info, Warning, Error, or None) to indicate the note's importance.
+  </Step>
+  
+  <Step title="Save">
+    Click **Save** to lock the note and display it as a help box.
+  </Step>
+</Steps>
+
+## Common Use Cases
+
+### Scene Documentation
+
+```
+Add notes to key GameObjects to explain their purpose:
+
+GameObject: "PlayerSpawnPoint"
+Note Type: Info
+Content: "Players spawn here when joining the world. Do not move this object below Y=0."
+```
+
+### Setup Instructions
+
+```
+GameObject: "LightingController"
+Note Type: Warning
+Content: "This script requires the Directional Light to be named 'MainLight'. 
+Rename if necessary before building."
+```
+
+### Debugging Reminders
+
+```
+GameObject: "EventSystem"
+Note Type: Error
+Content: "KNOWN ISSUE: This component sometimes fails on Quest. 
+Test thoroughly before release. See issue #42 for details."
+```
+
+### Team Communication
+
+```
+GameObject: "CustomShaderObject"
+Note Type: Info
+Content: "Material uses custom shader 'ValenFX/Hologram'. 
+Source file: Assets/Shaders/Hologram.shader
+Created by: John (john@example.com)"
+```
+
+## Code Reference
+
+```csharp
+#if UNITY_EDITOR
+using UnityEngine;
+using UnityEditor;
+
+public class Note : MonoBehaviour
+{
+    [SerializeField, HideInInspector, TextArea] 
+    string note = "This is an example note used to give general instructions to users of the scene.";
+    
+    [SerializeField, HideInInspector] 
+    MessageType noteType = MessageType.Info;
+}
+
+[CustomEditor(typeof(Note))]
+public class NoteEditor : Editor
+{
+    SerializedProperty note;
+    SerializedProperty noteType;
+    bool editable = false;
+
+    void OnEnable()
+    {
+        note = serializedObject.FindProperty("note");
+        noteType = serializedObject.FindProperty("noteType");
+    }
+
+    public override void OnInspectorGUI()
+    {
+        serializedObject.Update();
+
+        if (editable)
+        {
+            EditorGUILayout.PropertyField(note);
+            EditorGUILayout.PropertyField(noteType);
+
+            if (GUILayout.Button("Save"))
+            {
+                editable = false;
+            }
+        }
+        else
+        {
+            MessageType messageType = (MessageType)noteType.enumValueIndex;
+            EditorGUILayout.HelpBox(note.stringValue, messageType);
+
+            if (GUILayout.Button("Edit"))
+            {
+                editable = true;
+            }
+        }
+
+        serializedObject.ApplyModifiedProperties();
+    }
+}
+#endif
+```
+
+## Tips
+
+<Tip>
+  Use different MessageType values to create visual hierarchies in complex scenes. Reserve Error type for critical issues that must be addressed before building.
+</Tip>
+
+<Tip>
+  Notes are searchable in Unity's hierarchy search. Use consistent keywords to make documentation easier to find.
+</Tip>
+
+<Tip>
+  Combine with Gizmos or custom icons to make documented GameObjects stand out in the Scene view.
+</Tip>
+
+## Technical Details
+
+- **Namespace:** None (global scope)
+- **Inheritance:** `MonoBehaviour`
+- **Compilation:** Only compiles in Unity Editor (`#if UNITY_EDITOR`)
+- **Build Impact:** Zero - completely excluded from builds
+- **Source Location:** `Runtime/Scripts/MonoBehaviours/Note.cs`

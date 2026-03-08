@@ -48,9 +48,9 @@ public static void ShowDialog(string title, string msg, Texture2D img)
 </ParamField>
 
 **Window Specifications:**
-- Size: 500x200 pixels (fixed)
-- Position: Centered on screen
-- Modal: Blocks interaction with other editor windows
+- Size: 500x200 pixels (fixed, enforced via minSize/maxSize)
+- Initial Position: 400x250 pixels (centered)
+- Modal: Shows as utility window, blocks interaction with other editor windows
 - Image display: 128x128 pixels on the left
 - Message: Word-wrapped with rich text support
 

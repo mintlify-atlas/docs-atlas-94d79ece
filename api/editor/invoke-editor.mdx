@@ -1,0 +1,209 @@
+---
+title: InvokeEditor
+description: Custom Unity Editor for the Invoke component featuring a synchronized reorderable list for target-method pairs
+---
+
+## Overview
+
+**InvokeEditor** is a custom inspector for the [Invoke](/components/utility/invoke) component that provides an elegant interface for managing target-method pairs. It uses a reorderable list to keep UdonBehaviour targets and their corresponding method names synchronized, making it easy to configure multiple event invocations.
+
+This editor is part of the `valenvrc.Common.Editor.Custom` namespace and demonstrates best practices for editing paired array properties.
+
+## Features
+
+### Synchronized Reorderable List
+
+The editor uses the [EditorUtilities.CreateReorderableList](/api/editor/editor-utilities#createreorderablelist) helper to create a synchronized list that manages two arrays simultaneously:
+
+- **targets[]** - Array of UdonBehaviour components
+- **methodNames[]** - Array of method names to invoke
+
+### Key Benefits
+
+- **Visual Pairing:** Each row shows a target and its method side-by-side
+- **Synchronized Operations:** Adding, removing, or reordering items affects both arrays
+- **Drag-and-Drop:** Reorder pairs by dragging rows
+- **UdonSharp Integration:** Displays the standard UdonSharp behavior header
+
+## User Interface
+
+The custom editor presents a clean, intuitive interface:
+
+```
+┌─────────────────────────────────────────────────┐
+│ Target-Method Pairs                              │
+├─────────────────────────────────────────────────┤
+│ Target:           | Method:                      │
+│ [UdonBehaviour]   | [methodName]                 │
+│ [UdonBehaviour]   | [methodName]                 │
+│ [UdonBehaviour]   | [methodName]                 │
+├─────────────────────────────────────────────────┤
+│ [+] [-]                                          │
+└─────────────────────────────────────────────────┘
+```
+
+### Column Labels
+
+- **Target:** The UdonBehaviour component to invoke a method on
+- **Method:** The name of the custom event to trigger
+
+## Usage
+
+The custom editor is automatically applied when you select a GameObject with the Invoke component.
+
+<Steps>
+  <Step title="Add Invoke component">
+    Add the Invoke component to a GameObject in your scene.
+  </Step>
+  
+  <Step title="Select the GameObject">
+    Click on the GameObject to view its Inspector.
+  </Step>
+  
+  <Step title="Add target-method pairs">
+    Click the **+** button to add a new pair. Drag an UdonBehaviour into the Target field and enter the method name.
+  </Step>
+  
+  <Step title="Reorder if needed">
+    Drag rows by their handle (≡) to reorder the invocation sequence.
+  </Step>
+  
+  <Step title="Remove unwanted pairs">
+    Select a row and click the **-** button to remove it.
+  </Step>
+</Steps>
+
+## Comparison: Default vs Custom Editor
+
+### Default Unity Inspector
+```
+❌ Two separate array fields
+❌ Manual array size management
+❌ Easy to desynchronize arrays
+❌ No visual pairing of elements
+❌ Difficult to reorder pairs
+```
+
+### InvokeEditor
+```
+✅ Single unified list interface
+✅ Automatic array synchronization
+✅ Impossible to desynchronize
+✅ Clear visual pairing
+✅ Drag-and-drop reordering
+```
+
+## Implementation
+
+The editor demonstrates proper use of the EditorUtilities helper:
+
+```csharp
+namespace valenvrc.Common.Editor.Custom
+{
+    [CustomEditor(typeof(Invoke))]
+    public class InvokeEditor : UnityEditor.Editor
+    {
+        SerializedProperty methodNameProperty;
+        SerializedProperty targetsProperty;
+        private ReorderableList reorderableList;
+
+        private void OnEnable()
+        {
+            // Find the serialized properties
+            methodNameProperty = serializedObject.FindProperty("methodNames");
+            targetsProperty = serializedObject.FindProperty("targets");
+
+            // Create synchronized reorderable list
+            reorderableList = Utilities.EditorUtilities.CreateReorderableList(
+                serializedObject,
+                targetsProperty,        // First array
+                methodNameProperty,     // Second array
+                "Target:",              // First label
+                "The target object",    // First tooltip
+                "Method:",              // Second label
+                "The method name to invoke",  // Second tooltip
+                "Target-Method Pairs"   // Header
+            );
+        }
+
+        public override void OnInspectorGUI()
+        {
+            // Draw UdonSharp header
+            UdonSharpGUI.DrawDefaultUdonSharpBehaviourHeader(target);
+            serializedObject.Update();
+
+            // Draw the synchronized list
+            reorderableList.DoLayoutList();
+
+            serializedObject.ApplyModifiedProperties();
+        }
+    }
+}
+```
+
+## Why Use a Custom Editor?
+
+The Invoke component has two parallel arrays that must remain synchronized:
+- If you add a target, you must add a corresponding method name
+- If you reorder targets, method names must follow
+- If you delete a target, its method name must also be deleted
+
+The custom editor handles all this automatically, preventing common configuration errors.
+
+## Array Synchronization
+
+The reorderable list ensures both arrays stay synchronized during all operations:
+
+| Operation | Effect on targets[] | Effect on methodNames[] |
+|-----------|-------------------|------------------------|
+| Add row | Adds element | Adds element |
+| Remove row | Removes element at index | Removes element at same index |
+| Reorder row | Moves element | Moves corresponding element |
+| Resize | Adjusts size | Adjusts to match size |
+
+## Best Practices
+
+<Tip>
+  Always use descriptive method names that clearly indicate what will happen. For example, use `_OpenDoor` instead of `_Activate` or `_DoThing`.
+</Tip>
+
+<Tip>
+  Drag and drop UdonBehaviour components directly from the Hierarchy or Inspector to quickly populate the Target fields.
+</Tip>
+
+<Tip>
+  Test your method names by clicking the object in Play mode. Check the console for errors if methods don't fire.
+</Tip>
+
+<Warning>
+  Method names are case-sensitive and must exactly match the public method name in the target UdonBehaviour. A typo here will cause silent failures.
+</Warning>
+
+## Troubleshooting
+
+**List doesn't appear:**
+- Make sure you're looking at a GameObject with the Invoke component
+- Check the console for compilation errors
+
+**Can't drag objects into Target field:**
+- Ensure the object has an UdonSharpBehaviour component
+- Regular MonoBehaviours won't work with Udon events
+
+**Methods not firing:**
+- Verify method names are spelled exactly as defined in the target script
+- Ensure methods are public in the UdonSharpBehaviour
+- Check that the target object is active in the scene
+
+## Technical Details
+
+- **Namespace:** `valenvrc.Common.Editor.Custom`
+- **Inheritance:** `UnityEditor.Editor`
+- **Target Component:** `Invoke`
+- **Dependencies:** UdonSharpEditor, EditorUtilities
+- **Source Location:** `Editor/CustomEditors/InvokeEditor.cs`
+
+## See Also
+
+- [Invoke Component](/components/utility/invoke) - The component this editor is designed for
+- [EditorUtilities](/api/editor/editor-utilities) - The utility class that provides CreateReorderableList
+- [GestureEditor](/api/editor/gesture-editor) - Another custom editor in the same namespace

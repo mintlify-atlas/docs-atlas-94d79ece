@@ -62,7 +62,8 @@
               "components/utility/gesture-invoke",
               "components/utility/collider-activator",
               "components/utility/fall-recover",
-              "components/utility/open-group-button"
+              "components/utility/open-group-button",
+              "components/utility/note"
             ]
           },
           {
@@ -102,7 +103,9 @@
             "group": "Editor Tools",
             "pages": [
               "api/editor/object-pool-utility",
-              "api/editor/editor-utilities"
+              "api/editor/editor-utilities",
+              "api/editor/gesture-editor",
+              "api/editor/invoke-editor"
             ]
           }
         ]
